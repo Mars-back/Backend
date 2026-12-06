@@ -1,4 +1,5 @@
 const express = require("express");
+const usersRouter = require("./src/routes/users");
 
 const app = express();
 const PORT = Number(process.env.PORT || 8082);
@@ -11,6 +12,8 @@ app.get("/healthz/live", (req, res) => {
         timestamp: new Date().toISOString()
     });
 });
+
+app.use(usersRouter);
 
 app.listen(PORT, "0.0.0.0", (error) => {
     if (error) {

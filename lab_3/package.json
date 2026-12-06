@@ -5,7 +5,9 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "db:migrate": "sequelize-cli db:migrate --config src/config/database.js --migrations-path src/migrations --env development",
+    "db:migrate:status": "sequelize-cli db:migrate:status --config src/config/database.js --migrations-path src/migrations --env development"
   },
   "keywords": [],
   "author": "",

@@ -1,0 +1,9 @@
+name: backend-lab-2
+
+services:
+  api:
+    build: .
+    ports:
+      - "127.0.0.1:8082:8080"
+    environment:
+      PORT: 8080

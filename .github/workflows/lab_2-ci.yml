@@ -1,0 +1,59 @@
+name: Lab 2 - Continuous Integration
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "lab_2/**"
+      - ".github/workflows/lab_2-ci.yml"
+
+  pull_request:
+    branches: [main]
+    paths:
+      - "lab_2/**"
+      - ".github/workflows/lab_2-ci.yml"
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lint-and-build:
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: lab_2
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: lab_2/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run ESLint
+        run: npm run lint
+
+      - name: Validate Docker Compose
+        run: docker compose config -q
+
+      - name: Build and start container
+        run: docker compose up -d --build
+
+      - name: Test API
+        run: |
+          curl --fail --retry 10 --retry-connrefused --retry-delay 1 http://127.0.0.1:8082/healthz/live
+          curl --fail http://127.0.0.1:8082/users
+
+      - name: Stop container
+        if: always()
+        run: docker compose down

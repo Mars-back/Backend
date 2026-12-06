@@ -14,7 +14,11 @@ const idParamSchema = z.string()
 const nameSchema = z.string()
     .trim()
     .min(1)
-    .max(100);
+    .max(100)
+    .refine(
+        value => !value.includes("\u0000"),
+        "Name contains an invalid character"
+    );
 
 const balanceSchema = z.number()
     .min(0)

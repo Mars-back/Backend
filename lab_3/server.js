@@ -1,4 +1,5 @@
 const express = require("express");
+const sequelize = require("./src/database");
 const usersRouter = require("./src/routes/users");
 const categoriesRouter = require("./src/routes/categories");
 const recordsRouter = require("./src/routes/records");
@@ -23,11 +24,24 @@ app.use(recordsRouter);
 app.use(notFound);
 app.use(errorHandler);
 
-app.listen(PORT, "0.0.0.0", (error) => {
-    if (error) {
-        console.error(error.message);
+async function start() {
+    try {
+        await sequelize.authenticate();
+
+        console.log("Database connection established");
+
+        app.listen(PORT, "0.0.0.0", (error) => {
+            if (error) {
+                console.error(error.message);
+                process.exit(1);
+            }
+
+            console.log(`Server started on port ${PORT}`);
+        });
+    } catch (error) {
+        console.error("Database connection failed:", error.message);
         process.exit(1);
     }
+}
 
-    console.log(`Server started on port ${PORT}`);
-});
+start();

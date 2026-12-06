@@ -1,0 +1,60 @@
+info:
+  name: Create Record
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{baseUrl}}/record"
+  body:
+    type: json
+    data: |-
+      {
+          "user_id": {{userId}},
+          "category_id": {{categoryId}},
+          "amount": 250.50
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        if (res.getStatus() === 201) {
+            bru.setVar("recordId", res.getBody().id);
+        }
+    - type: tests
+      code: |-
+        test("Record is created", function () {
+            expect(res.getStatus()).to.equal(201);
+        });
+
+        test("Record has an ID", function () {
+            expect(res.getBody().id).to.be.a("number");
+        });
+
+        test("User ID is correct", function () {
+            expect(res.getBody().user_id).to.equal(Number(bru.getVar("userId")));
+        });
+
+        test("Category ID is correct", function () {
+            expect(res.getBody().category_id).to.equal(Number(bru.getVar("categoryId")));
+        });
+
+        test("Amount is correct", function () {
+            expect(res.getBody().amount).to.equal(250.50);
+        });
+
+        test("Creation date is valid", function () {
+            const date = res.getBody().created_at;
+
+            expect(date).to.be.a("string");
+            expect(new Date(date).toISOString()).to.equal(date);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

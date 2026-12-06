@@ -1,0 +1,40 @@
+info:
+  name: Filter by User
+  type: http
+  seq: 3
+
+http:
+  method: GET
+  url: "{{baseUrl}}/record?user_id={{userId}}"
+  params:
+    - name: user_id
+      value: "{{userId}}"
+      type: query
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Records are returned", function () {
+            expect(res.getStatus()).to.equal(200);
+        });
+
+        test("Records belong to the selected user", function () {
+            const userId = Number(bru.getVar("userId"));
+
+            expect(res.getBody().every(record => record.user_id === userId)).to.equal(true);
+        });
+
+        test("Created record exists", function () {
+            const recordId = Number(bru.getVar("recordId"));
+
+            expect(res.getBody().some(record => record.id === recordId)).to.equal(true);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

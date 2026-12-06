@@ -2,6 +2,7 @@ const express = require("express");
 const usersRouter = require("./src/routes/users");
 const categoriesRouter = require("./src/routes/categories");
 const recordsRouter = require("./src/routes/records");
+const { notFound, errorHandler } = require("./src/middleware/errorHandler");
 
 const app = express();
 const PORT = Number(process.env.PORT || 8082);
@@ -18,6 +19,9 @@ app.get("/healthz/live", (req, res) => {
 app.use(usersRouter);
 app.use(categoriesRouter);
 app.use(recordsRouter);
+
+app.use(notFound);
+app.use(errorHandler);
 
 app.listen(PORT, "0.0.0.0", (error) => {
     if (error) {

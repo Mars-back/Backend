@@ -3,7 +3,9 @@
   "version": "1.0.0",
   "description": "In-memory REST API for expense tracking",
   "main": "server.js",
-  "scripts": {},
+  "scripts": {
+    "start": "node server.js"
+  },
   "keywords": [],
   "author": "",
   "license": "ISC",

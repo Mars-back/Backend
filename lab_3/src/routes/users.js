@@ -1,79 +1,68 @@
 const express = require("express");
-const { users, records, getNextId } = require("../store");
+const sequelize = require("../database");
+const { User, Account } = require("../models");
+const { ApiError } = require("../middleware/errorHandler");
+const { idParamSchema, nameBodySchema, validate } = require("../schemas");
+const { userDto } = require("../dto");
 
 const router = express.Router();
 
-router.get("/users", (req, res) => {
-    res.status(200).json(users);
+router.get("/users", async (req, res) => {
+    const users = await User.findAll({
+        order: [["id", "ASC"]]
+    });
+
+    res.status(200).json(users.map(userDto));
 });
 
-router.get("/user/:user_id", (req, res) => {
-    const userId = Number(req.params.user_id);
+router.get("/user/:user_id", async (req, res) => {
+    const userId = validate(
+        idParamSchema,
+        req.params.user_id,
+        "Invalid user ID"
+    );
 
-    if (!Number.isSafeInteger(userId) || userId <= 0) {
-        return res.status(400).json({
-            error: "invalid_request",
-            message: "Invalid user ID"
-        });
-    }
-
-    const user = users.find(user => user.id === userId);
+    const user = await User.findByPk(userId);
 
     if (!user) {
-        return res.status(404).json({
-            error: "not_found",
-            message: "User not found"
-        });
+        throw new ApiError(404, "not_found", "User not found");
     }
 
-    res.status(200).json(user);
+    res.status(200).json(userDto(user));
 });
 
-router.post("/user", (req, res) => {
-    const name = req.body?.name;
+router.post("/user", async (req, res) => {
+    const data = validate(nameBodySchema, req.body);
 
-    if (typeof name !== "string" || name.trim() === "") {
-        return res.status(400).json({
-            error: "invalid_request",
-            message: "Name must be a non-empty string"
+    const user = await sequelize.transaction(async transaction => {
+        const createdUser = await User.create(data, {
+            transaction
         });
-    }
 
-    const user = {
-        id: getNextId("users"),
-        name: name.trim()
-    };
+        await Account.create({
+            user_id: createdUser.id,
+            balance: 0
+        }, { transaction });
 
-    users.push(user);
+        return userDto(createdUser);
+    });
 
     res.location(`/user/${user.id}`).status(201).json(user);
 });
 
-router.delete("/user/:user_id", (req, res) => {
-    const userId = Number(req.params.user_id);
+router.delete("/user/:user_id", async (req, res) => {
+    const userId = validate(
+        idParamSchema,
+        req.params.user_id,
+        "Invalid user ID"
+    );
 
-    if (!Number.isSafeInteger(userId) || userId <= 0) {
-        return res.status(400).json({
-            error: "invalid_request",
-            message: "Invalid user ID"
-        });
-    }
+    const deleted = await User.destroy({
+        where: { id: userId }
+    });
 
-    const index = users.findIndex(user => user.id === userId);
-
-    if (index === -1) {
-        return res.status(404).json({
-            error: "not_found",
-            message: "User not found"
-        });
-    }
-
-    users.splice(index, 1);
-
-    for (let i = records.length - 1; i >= 0; i--) {
-        if (records[i].user_id === userId) {
-            records.splice(i, 1);
-        }
+    if (!deleted) {
+        throw new ApiError(404, "not_found", "User not found");
     }
 
     res.status(204).end();

@@ -1,3 +1,13 @@
+class ApiError extends Error {
+    constructor(status, code, message, details) {
+        super(message);
+
+        this.status = status;
+        this.code = code;
+        this.details = details;
+    }
+}
+
 function notFound(req, res) {
     res.status(404).json({
         error: "not_found",
@@ -8,6 +18,14 @@ function notFound(req, res) {
 function errorHandler(err, req, res, next) {
     if (res.headersSent) {
         return next(err);
+    }
+
+    if (err instanceof ApiError) {
+        return res.status(err.status).json({
+            error: err.code,
+            message: err.message,
+            ...(err.details ? { details: err.details } : {})
+        });
     }
 
     if (err.type === "entity.parse.failed") {
@@ -33,6 +51,7 @@ function errorHandler(err, req, res, next) {
 }
 
 module.exports = {
+    ApiError,
     notFound,
     errorHandler
 };

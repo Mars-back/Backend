@@ -3,6 +3,7 @@ const sequelize = require("./src/database");
 const usersRouter = require("./src/routes/users");
 const categoriesRouter = require("./src/routes/categories");
 const recordsRouter = require("./src/routes/records");
+const accountsRouter = require("./src/routes/accounts");
 const { notFound, errorHandler } = require("./src/middleware/errorHandler");
 
 const app = express();
@@ -20,6 +21,7 @@ app.get("/healthz/live", (req, res) => {
 app.use(usersRouter);
 app.use(categoriesRouter);
 app.use(recordsRouter);
+app.use(accountsRouter);
 
 app.use(notFound);
 app.use(errorHandler);

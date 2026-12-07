@@ -9,7 +9,7 @@
     "db:migrate": "sequelize-cli db:migrate --config src/config/database.js --migrations-path src/migrations --env development",
     "db:migrate:status": "sequelize-cli db:migrate:status --config src/config/database.js --migrations-path src/migrations --env development",
     "test:integration": "node --test tests/concurrency.test.js",
-    "test:unit": "node --test tests/password.test.js tests/token.test.js",
+    "test:unit": "node --test tests/password.test.js tests/token.test.js tests/rbac.test.js tests/healthcheck.test.js",
     "create:admin": "node scripts/createAdmin.js"
   },
   "keywords": [],

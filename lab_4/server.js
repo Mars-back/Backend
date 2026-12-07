@@ -6,6 +6,7 @@ const usersRouter = require("./src/routes/users");
 const categoriesRouter = require("./src/routes/categories");
 const recordsRouter = require("./src/routes/records");
 const accountsRouter = require("./src/routes/accounts");
+const { liveness, createReadiness } = require("./src/routes/health");
 const { notFound, errorHandler } = require("./src/middleware/errorHandler");
 
 const app = express();
@@ -14,28 +15,8 @@ const PORT = Number(process.env.PORT || 8084);
 app.disable("x-powered-by");
 app.use(express.json());
 
-app.get("/healthz/live", (req, res) => {
-    res.status(200).json({
-        status: "alive",
-        timestamp: new Date().toISOString()
-    });
-});
-
-app.get("/healthz/ready", async (req, res) => {
-    try {
-        await sequelize.authenticate();
-
-        res.status(200).json({
-            status: "ready",
-            database: "connected"
-        });
-    } catch {
-        res.status(503).json({
-            status: "not_ready",
-            database: "unavailable"
-        });
-    }
-});
+app.get("/healthz/live", liveness);
+app.get("/healthz/ready", createReadiness(sequelize));
 
 app.use(authRouter);
 app.use(usersRouter);

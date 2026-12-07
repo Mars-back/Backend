@@ -2,16 +2,24 @@ const { z } = require("zod");
 const {
     idSchema,
     nameSchema,
+    usernameSchema,
+    roleSchema,
     amountSchema,
     balanceSchema
 } = require("../schemas");
 
 const userSchema = z.object({
     id: idSchema,
-    name: nameSchema
+    name: nameSchema,
+    username: usernameSchema,
+    role: roleSchema
 });
 
-const categorySchema = userSchema;
+const categorySchema = z.object({
+    id: idSchema,
+    name: nameSchema,
+    user_id: idSchema.nullable()
+});
 
 const recordSchema = z.object({
     id: idSchema,
@@ -28,11 +36,20 @@ const accountSchema = z.object({
 });
 
 function userDto(user) {
-    return userSchema.parse(user.get({ plain: true }));
+    return userSchema.parse({
+        id: user.id,
+        name: user.name,
+        username: user.username,
+        role: user.role
+    });
 }
 
 function categoryDto(category) {
-    return categorySchema.parse(category.get({ plain: true }));
+    return categorySchema.parse({
+        id: category.id,
+        name: category.name,
+        user_id: category.user_id
+    });
 }
 
 function recordDto(record) {

@@ -33,6 +33,16 @@ Account.belongsTo(User, {
     onDelete: "CASCADE"
 });
 
+User.hasMany(Category, {
+    foreignKey: "user_id",
+    onDelete: "CASCADE"
+});
+
+Category.belongsTo(User, {
+    foreignKey: "user_id",
+    onDelete: "CASCADE"
+});
+
 module.exports = {
     User,
     Category,

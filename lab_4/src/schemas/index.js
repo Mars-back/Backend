@@ -1,5 +1,6 @@
 const { z } = require("zod");
 const { ApiError } = require("../middleware/errorHandler");
+const { ROLES } = require("../config/auth");
 
 const idSchema = z.number()
     .int()
@@ -19,6 +20,36 @@ const nameSchema = z.string()
         value => !value.includes("\u0000"),
         "Name contains an invalid character"
     );
+
+const usernameSchema = z.string()
+    .trim()
+    .toLowerCase()
+    .min(3)
+    .max(100)
+    .regex(
+        /^[a-z0-9_.-]+$/,
+        "Username contains invalid characters"
+    );
+
+const passwordSchema = z.string()
+    .min(12)
+    .max(128);
+
+const roleSchema = z.enum(ROLES);
+const roleBodySchema = z.object({
+    role: roleSchema
+}).strict();
+
+const registerSchema = z.object({
+    name: nameSchema,
+    username: usernameSchema,
+    password: passwordSchema
+}).strict();
+
+const loginSchema = z.object({
+    username: usernameSchema,
+    password: z.string().min(1).max(128)
+}).strict();
 
 const balanceSchema = z.number()
     .min(0)
@@ -74,6 +105,12 @@ module.exports = {
     idSchema,
     idParamSchema,
     nameSchema,
+    usernameSchema,
+    passwordSchema,
+    roleSchema,
+    roleBodySchema,
+    registerSchema,
+    loginSchema,
     balanceSchema,
     amountSchema,
     nameBodySchema,

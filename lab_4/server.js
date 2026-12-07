@@ -1,5 +1,7 @@
 const express = require("express");
 const sequelize = require("./src/database");
+const { getAuthConfig } = require("./src/config/auth");
+const authRouter = require("./src/routes/auth");
 const usersRouter = require("./src/routes/users");
 const categoriesRouter = require("./src/routes/categories");
 const recordsRouter = require("./src/routes/records");
@@ -9,6 +11,7 @@ const { notFound, errorHandler } = require("./src/middleware/errorHandler");
 const app = express();
 const PORT = Number(process.env.PORT || 8084);
 
+app.disable("x-powered-by");
 app.use(express.json());
 
 app.get("/healthz/live", (req, res) => {
@@ -18,6 +21,23 @@ app.get("/healthz/live", (req, res) => {
     });
 });
 
+app.get("/healthz/ready", async (req, res) => {
+    try {
+        await sequelize.authenticate();
+
+        res.status(200).json({
+            status: "ready",
+            database: "connected"
+        });
+    } catch {
+        res.status(503).json({
+            status: "not_ready",
+            database: "unavailable"
+        });
+    }
+});
+
+app.use(authRouter);
 app.use(usersRouter);
 app.use(categoriesRouter);
 app.use(recordsRouter);
@@ -28,6 +48,8 @@ app.use(errorHandler);
 
 async function start() {
     try {
+        getAuthConfig();
+
         await sequelize.authenticate();
 
         console.log("Database connection established");
@@ -41,7 +63,7 @@ async function start() {
             console.log(`Server started on port ${PORT}`);
         });
     } catch (error) {
-        console.error("Database connection failed:", error.message);
+        console.error("Server startup failed:", error.message);
         process.exit(1);
     }
 }

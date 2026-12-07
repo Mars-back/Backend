@@ -8,6 +8,7 @@ RUN npm ci --omit=dev
 
 COPY server.js ./
 COPY src ./src
+COPY scripts ./scripts
 
 ENV PORT=8080
 

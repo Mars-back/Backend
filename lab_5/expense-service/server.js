@@ -1,6 +1,7 @@
 const express = require("express");
 const sequelize = require("./src/database");
 const { liveness, createReadiness } = require("./src/routes/health");
+const { notFound, errorHandler } = require("./src/middleware/errorHandler");
 
 const app = express();
 const PORT = Number(process.env.PORT || 8080);
@@ -10,6 +11,9 @@ app.use(express.json());
 
 app.get("/healthz/live", liveness);
 app.get("/healthz/ready", createReadiness(sequelize));
+
+app.use(notFound);
+app.use(errorHandler);
 
 async function start() {
     try {
@@ -23,7 +27,7 @@ async function start() {
                 process.exit(1);
             }
 
-            console.log(`Server started on port ${PORT}`);
+            console.log(`Expense service started on port ${PORT}`);
         });
     } catch (error) {
         console.error("Server startup failed:", error.message);

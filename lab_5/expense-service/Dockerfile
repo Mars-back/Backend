@@ -15,4 +15,4 @@ EXPOSE 8080
 
 USER node
 
-CMD ["node", "server.js"]
+CMD ["sh", "-c", "npm run db:migrate && exec node server.js"]

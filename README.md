@@ -11,28 +11,47 @@
 |---|---|---|
 | 1 | Налаштування середовища, Docker Compose, Healthcheck API та CI | [lab_1](./lab_1) |
 | 2 | Проєктування RESTful API (In-Memory) та тестування API у Bruno | [lab_2](./lab_2) |
-| 3 | Лабораторна робота №3 | — |
+| 3 | Інтеграція PostgreSQL, ORM, міграцій, валідації та варіанти бізнес-логіки | [lab_3](./lab_3) |
 | 4 | Лабораторна робота №4 | — |
 | 5 | Лабораторна робота №5 | — |
 
 ## Використані технології
 
 - JavaScript
-- Node.js
-- Express.js
-- Docker
-- Docker Compose
-- ESLint
+- Node.js 22 та npm
+- Express.js 5
+- Docker та Docker Compose
+- ESLint 9
 - GitHub Actions
 - Bruno OpenCollection
+- PostgreSQL 16
+- Sequelize ORM та Sequelize CLI
+- Zod
+- Node.js Test Runner (`node:test`)
 
-## Запуск лабораторної роботи №1
+## Підготовка до запуску
 
-Необхідно встановити Git, Docker та Docker Compose.
+Необхідно встановити Git, Docker та Docker Compose. Для локального запуску і тестування через Bruno CLI потрібні Node.js 22 та npm.
 
 ```bash
 git clone https://github.com/Mars-back/Backend.git
-cd Backend/lab_1
+cd Backend
+```
+
+Якщо репозиторій уже клоновано, повторно виконувати `git clone` не потрібно. Команди запуску кожної лабораторної виконуються з її директорії.
+
+| Лабораторна | Локальна адреса API | Сховище |
+|---|---|---|
+| 1 | http://127.0.0.1:8081 | Без БД |
+| 2 | http://127.0.0.1:8082 | In-Memory |
+| 3 | http://127.0.0.1:8083 | PostgreSQL |
+
+## Запуск лабораторної роботи №1
+
+З кореня репозиторію:
+
+```bash
+cd lab_1
 docker compose up --build -d
 ```
 
@@ -51,17 +70,12 @@ docker compose down
 
 ## Запуск лабораторної роботи №2
 
+З кореня репозиторію:
+
 ```bash
-git clone https://github.com/Mars-back/Backend.git
-cd Backend/lab_2
+cd lab_2
 docker compose up --build -d
 ```
-
-Якщо репозиторій уже клоновано, повторно виконувати git clone не потрібно.
-
-API доступне за адресою:
-
-http://127.0.0.1:8082
 
 Перевірка API:
 
@@ -69,9 +83,15 @@ http://127.0.0.1:8082
 - http://127.0.0.1:8082/users
 - http://127.0.0.1:8082/category
 
-Для тестування API використовується Bruno OpenCollection.
-
 Колекція запитів: [bruno_collection](./lab_2/bruno_collection).
+
+Після запуску API виконати з директорії `lab_2`:
+
+```bash
+cd bruno_collection
+npx --yes --package @usebruno/cli bru run
+cd ..
+```
 
 Зупинка застосунку:
 
@@ -79,4 +99,83 @@ http://127.0.0.1:8082
 docker compose down
 ```
 
+Після зупинки процесу дані In-Memory втрачаються.
+
 Детальна документація: [Лабораторна робота №2](./lab_2/README.md).
+
+## Запуск лабораторної роботи №3
+
+Індивідуальний варіант №3 — рахунки користувача (Account).
+
+З кореня репозиторію:
+
+```bash
+cd lab_3
+```
+
+Створити `.env` з `.env.example`. Якщо `.env` уже існує, не перезаписувати його.
+
+Linux/macOS/Git Bash:
+
+```bash
+cp .env.example .env
+```
+
+Windows PowerShell:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+У `.env` встановити власний локальний пароль PostgreSQL замість `replace_with_local_password`.
+
+```bash
+docker compose up --build -d
+docker compose ps
+```
+
+Міграції виконуються автоматично перед запуском API.
+
+Перевірка API:
+
+- http://127.0.0.1:8083/healthz/live
+- http://127.0.0.1:8083/users
+- http://127.0.0.1:8083/category
+
+Колекція запитів: [bruno_collection](./lab_3/bruno_collection).
+
+Після готовності API виконати з директорії `lab_3`:
+
+```bash
+cd bruno_collection
+npx --yes --package @usebruno/cli bru run
+cd ..
+npm ci
+npm run test:integration
+```
+
+Зупинка застосунку зі збереженням даних PostgreSQL:
+
+```bash
+docker compose down
+```
+
+Команда `docker compose down -v` видаляє також volume бази даних. Для звичайної зупинки її використовувати не потрібно.
+
+Детальна документація: [Лабораторна робота №3](./lab_3/README.md).
+
+## Автоматичні перевірки
+
+| Лабораторна | GitHub Actions | Перевірки |
+|---|---|---|
+| 1 | [![CI Lab 1](https://github.com/Mars-back/Backend/actions/workflows/ci.yml/badge.svg)](https://github.com/Mars-back/Backend/actions/workflows/ci.yml) | ESLint, збірка Docker-образу, конфігурація Compose |
+| 2 | [![CI Lab 2](https://github.com/Mars-back/Backend/actions/workflows/lab_2-ci.yml/badge.svg)](https://github.com/Mars-back/Backend/actions/workflows/lab_2-ci.yml) | ESLint, Docker Compose, перевірка `/healthz/live` та `/users` |
+| 3 | [![CI Lab 3](https://github.com/Mars-back/Backend/actions/workflows/lab_3-ci.yml/badge.svg)](https://github.com/Mars-back/Backend/actions/workflows/lab_3-ci.yml) | ESLint, Docker Compose, міграції, Bruno та інтеграційний тест |
+
+| Тестування | Результат останнього підтвердженого запуску |
+|---|---|
+| Lab 2 — Bruno CLI (локально) | 15/15 запитів, 43/43 тести |
+| Lab 3 — Bruno CLI | 28/28 запитів, 82/82 тести |
+| Lab 3 — інтеграційний тест конкурентних транзакцій | 1/1 |
+
+[Історія запусків GitHub Actions](https://github.com/Mars-back/Backend/actions).

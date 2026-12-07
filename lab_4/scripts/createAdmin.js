@@ -1,6 +1,7 @@
 const sequelize = require("../src/database");
 const { User } = require("../src/models");
 const { usernameSchema, validate } = require("../src/schemas");
+const { lockAdminManagement } = require("../src/security/admin");
 
 async function createAdmin() {
     const username = validate(
@@ -10,10 +11,7 @@ async function createAdmin() {
     );
 
     const user = await sequelize.transaction(async transaction => {
-        await sequelize.query(
-            "SELECT pg_advisory_xact_lock(404001)",
-            { transaction }
-        );
+        await lockAdminManagement(transaction);
 
         const existingAdmin = await User.findOne({
             where: { role: "admin" },
@@ -35,7 +33,8 @@ async function createAdmin() {
         }
 
         await target.update({
-            role: "admin"
+            role: "admin",
+            token_version: target.token_version + 1
         }, { transaction });
 
         return target;

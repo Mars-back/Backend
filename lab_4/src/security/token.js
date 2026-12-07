@@ -5,13 +5,22 @@ function isValidUserId(id) {
     return Number.isInteger(id) && id > 0 && id <= 2147483647;
 }
 
+function isValidTokenVersion(version) {
+    return Number.isInteger(version) && version >= 0 && version <= 2147483647;
+}
+
 function createAccessToken(user, config = getAuthConfig()) {
-    if (!isValidUserId(user.id) || !ROLES.includes(user.role)) {
+    if (
+        !isValidUserId(user.id) ||
+        !ROLES.includes(user.role) ||
+        !isValidTokenVersion(user.token_version)
+    ) {
         throw new Error("Invalid user identity");
     }
 
     return jwt.sign({
-        roles: [user.role]
+        roles: [user.role],
+        token_version: user.token_version
     }, config.secret, {
         algorithm: "HS256",
         subject: String(user.id),
@@ -37,6 +46,7 @@ function verifyAccessToken(token, config = getAuthConfig()) {
         !Array.isArray(payload.roles) ||
         payload.roles.length !== 1 ||
         !ROLES.includes(payload.roles[0]) ||
+        !isValidTokenVersion(payload.token_version) ||
         !Number.isInteger(payload.iat) ||
         !Number.isInteger(payload.exp) ||
         payload.exp <= payload.iat
@@ -46,7 +56,8 @@ function verifyAccessToken(token, config = getAuthConfig()) {
 
     return {
         userId: Number(payload.sub),
-        role: payload.roles[0]
+        role: payload.roles[0],
+        tokenVersion: payload.token_version
     };
 }
 

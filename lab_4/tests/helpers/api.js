@@ -19,9 +19,19 @@ async function request(method, path, body, token) {
         signal: AbortSignal.timeout(10000)
     });
 
+    let data = null;
+
+    if (response.status !== 204) {
+        try {
+            data = await response.json();
+        } catch {
+            throw new Error(`${method} ${path}: HTTP ${response.status}, expected JSON response`);
+        }
+    }
+
     return {
         status: response.status,
-        data: response.status === 204 ? null : await response.json()
+        data
     };
 }
 
@@ -53,7 +63,14 @@ async function getAdminToken() {
     assert.ok(username, "TEST_ADMIN_USERNAME is required");
     assert.ok(password, "TEST_ADMIN_PASSWORD is required");
 
-    return login(username, password);
+    const token = await login(username, password);
+    const users = await expectStatus(200, "GET", "/users", undefined, token);
+
+    assert.ok(users.some(user =>
+        user.username === username.trim().toLowerCase() && user.role === "admin"
+    ), "Test account must have the administrator role");
+
+    return token;
 }
 
 function createCredentials(name) {

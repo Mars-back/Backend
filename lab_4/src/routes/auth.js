@@ -65,7 +65,8 @@ router.post("/login", async (req, res) => {
         attributes: [
             "id",
             "role",
-            "password_hash"
+            "password_hash",
+            "token_version"
         ]
     });
 

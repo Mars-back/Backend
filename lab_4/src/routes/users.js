@@ -1,8 +1,13 @@
 const express = require("express");
+const sequelize = require("../database");
 const { User } = require("../models");
 const { ApiError } = require("../middleware/errorHandler");
 const authenticate = require("../middleware/authenticate");
 const authorize = require("../middleware/authorize");
+const {
+    lockAdminManagement,
+    ensureAdminRemains
+} = require("../security/admin");
 const {
     idParamSchema,
     roleBodySchema,
@@ -11,6 +16,33 @@ const {
 const { userDto } = require("../dto");
 
 const router = express.Router();
+
+async function withAdminMutation(req, res, operation) {
+    return sequelize.transaction(async transaction => {
+        await lockAdminManagement(transaction);
+
+        const actor = await User.findByPk(req.auth.userId, {
+            attributes: ["id", "role", "token_version"],
+            transaction
+        });
+
+        if (
+            !actor ||
+            actor.role !== "admin" ||
+            actor.token_version !== req.auth.tokenVersion
+        ) {
+            res.set("WWW-Authenticate", "Bearer");
+
+            throw new ApiError(
+                401,
+                "unauthorized",
+                "Invalid or missing access token"
+            );
+        }
+
+        return operation(transaction);
+    });
+}
 
 router.get(
     "/users",
@@ -59,20 +91,31 @@ router.patch(
             "Invalid user ID"
         );
 
-        const { role } = validate(
-            roleBodySchema,
-            req.body
-        );
+        const { role } = validate(roleBodySchema, req.body);
 
-        const user = await User.findByPk(userId);
+        const result = await withAdminMutation(req, res, async transaction => {
+            const user = await User.findByPk(userId, {
+                transaction,
+                lock: transaction.LOCK.UPDATE
+            });
 
-        if (!user) {
-            throw new ApiError(404, "not_found", "User not found");
-        }
+            if (!user) {
+                throw new ApiError(404, "not_found", "User not found");
+            }
 
-        await user.update({ role });
+            if (user.role !== role) {
+                await ensureAdminRemains(user, transaction);
 
-        res.status(200).json(userDto(user));
+                await user.update({
+                    role,
+                    token_version: user.token_version + 1
+                }, { transaction });
+            }
+
+            return userDto(user);
+        });
+
+        res.status(200).json(result);
     }
 );
 
@@ -87,13 +130,19 @@ router.delete(
             "Invalid user ID"
         );
 
-        const deleted = await User.destroy({
-            where: { id: userId }
-        });
+        await withAdminMutation(req, res, async transaction => {
+            const user = await User.findByPk(userId, {
+                transaction,
+                lock: transaction.LOCK.UPDATE
+            });
 
-        if (!deleted) {
-            throw new ApiError(404, "not_found", "User not found");
-        }
+            if (!user) {
+                throw new ApiError(404, "not_found", "User not found");
+            }
+
+            await ensureAdminRemains(user, transaction);
+            await user.destroy({ transaction });
+        });
 
         res.status(204).end();
     }

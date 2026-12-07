@@ -27,6 +27,14 @@ const User = sequelize.define("User", {
         validate: {
             isIn: [["user", "auditor", "admin"]]
         }
+    },
+    token_version: {
+        type: DataTypes.INTEGER,
+        allowNull: false,
+        defaultValue: 0,
+        validate: {
+            min: 0
+        }
     }
 }, {
     tableName: "users",

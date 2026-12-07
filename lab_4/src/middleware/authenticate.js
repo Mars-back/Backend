@@ -35,16 +35,21 @@ async function authenticate(req, res, next) {
     }
 
     const user = await User.findByPk(identity.userId, {
-        attributes: ["id", "role"]
+        attributes: ["id", "role", "token_version"]
     });
 
-    if (!user || user.role !== identity.role) {
+    if (
+        !user ||
+        user.role !== identity.role ||
+        user.token_version !== identity.tokenVersion
+    ) {
         throw unauthorized(res);
     }
 
     req.auth = {
         userId: user.id,
-        role: user.role
+        role: user.role,
+        tokenVersion: user.token_version
     };
 
     next();

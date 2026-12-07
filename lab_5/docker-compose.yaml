@@ -12,6 +12,8 @@ services:
       DB_NAME: users_lab5
       DB_USER: user_service
       DB_PASSWORD: ${USER_DB_PASSWORD:?Set USER_DB_PASSWORD in .env}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Set JWT_SECRET_KEY in .env}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-900}
     depends_on:
       user-db:
         condition: service_healthy

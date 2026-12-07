@@ -5,6 +5,7 @@ const authRouter = require("./src/routes/auth");
 const usersRouter = require("./src/routes/users");
 const { liveness, createReadiness } = require("./src/routes/health");
 const { notFound, errorHandler } = require("./src/middleware/errorHandler");
+const startGrpcServer = require("./src/grpc/server");
 
 const app = express();
 const PORT = Number(process.env.PORT || 8080);
@@ -28,6 +29,10 @@ async function start() {
         await sequelize.authenticate();
 
         console.log("Database connection established");
+
+        const grpcPort = await startGrpcServer();
+
+        console.log(`gRPC server started on port ${grpcPort}`);
 
         app.listen(PORT, "0.0.0.0", (error) => {
             if (error) {

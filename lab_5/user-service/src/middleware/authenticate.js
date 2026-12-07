@@ -1,7 +1,5 @@
-const jwt = require("jsonwebtoken");
-const { User } = require("../models");
 const { ApiError } = require("./errorHandler");
-const { verifyAccessToken } = require("../security/token");
+const resolveIdentity = require("../security/identity");
 
 function unauthorized(res) {
     res.set("WWW-Authenticate", "Bearer");
@@ -22,35 +20,13 @@ async function authenticate(req, res, next) {
         throw unauthorized(res);
     }
 
-    let identity;
+    const identity = await resolveIdentity(match[1]);
 
-    try {
-        identity = verifyAccessToken(match[1]);
-    } catch (error) {
-        if (error instanceof jwt.JsonWebTokenError) {
-            throw unauthorized(res);
-        }
-
-        throw error;
-    }
-
-    const user = await User.findByPk(identity.userId, {
-        attributes: ["id", "role", "token_version"]
-    });
-
-    if (
-        !user ||
-        user.role !== identity.role ||
-        user.token_version !== identity.tokenVersion
-    ) {
+    if (!identity) {
         throw unauthorized(res);
     }
 
-    req.auth = {
-        userId: user.id,
-        role: user.role,
-        tokenVersion: user.token_version
-    };
+    req.auth = identity;
 
     next();
 }

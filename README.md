@@ -71,7 +71,7 @@ http://127.0.0.1:8082
 
 Для тестування API використовується Bruno OpenCollection.
 
-Колекція запитів: [bruno_collection](./bruno_collection).
+Колекція запитів: [bruno_collection](./lab_2/bruno_collection).
 
 Зупинка застосунку:
 

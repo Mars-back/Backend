@@ -45,7 +45,7 @@ lab_2/
 
 `.github/workflows/lab_2-ci.yml`
 
-Колекція API-запитів знаходиться в директорії [bruno_collection](../bruno_collection).
+Колекція API-запитів знаходиться в директорії [bruno_collection](./bruno_collection).
 
 ## Модель даних
 
@@ -325,9 +325,9 @@ npm start
 
 Для тестування API використовується Bruno OpenCollection.
 
-Колекція збережена у форматі YAML у корені репозиторію.
+Колекція збережена у форматі YAML у директорії lab_2.
 
-[Bruno Collection](../bruno_collection)
+[Bruno Collection](./bruno_collection)
 
 ### Структура колекції
 

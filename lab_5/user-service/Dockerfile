@@ -9,8 +9,10 @@ RUN npm ci --omit=dev
 COPY server.js ./
 COPY src ./src
 COPY scripts ./scripts
+COPY --from=contracts auth.proto ./proto/auth.proto
 
 ENV PORT=8080
+ENV AUTH_PROTO_PATH=/app/proto/auth.proto
 
 EXPOSE 8080
 

@@ -1,8 +1,12 @@
+
 name: backend-lab-5
 
 services:
   user-service:
-    build: ./user-service
+    build:
+      context: ./user-service
+      additional_contexts:
+        contracts: ./proto
     ports:
       - "127.0.0.1:${USER_API_PORT:-8085}:8080"
     environment:
@@ -22,7 +26,10 @@ services:
       - services
 
   expense-service:
-    build: ./expense-service
+    build:
+      context: ./expense-service
+      additional_contexts:
+        contracts: ./proto
     ports:
       - "127.0.0.1:${EXPENSE_API_PORT:-8086}:8080"
     environment:

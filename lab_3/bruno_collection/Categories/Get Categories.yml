@@ -1,0 +1,35 @@
+info:
+  name: Get Categories
+  type: http
+  seq: 2
+
+http:
+  method: GET
+  url: "{{baseUrl}}/category"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Categories are returned", function () {
+            expect(res.getStatus()).to.equal(200);
+        });
+
+        test("Response is an array", function () {
+            expect(res.getBody()).to.be.an("array");
+        });
+
+        test("Created category exists", function () {
+            const categoryId = Number(bru.getVar("categoryId"));
+            const categories = res.getBody();
+
+            expect(categories.some(category => category.id === categoryId)).to.equal(true);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

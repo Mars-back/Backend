@@ -1,0 +1,35 @@
+info:
+  name: Users
+  type: http
+  seq: 2
+
+http:
+  method: GET
+  url: "{{baseUrl}}/users"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Users are returned", function () {
+            expect(res.getStatus()).to.equal(200);
+        });
+
+        test("Response is an array", function () {
+            expect(res.getBody()).to.be.an("array");
+        });
+
+        test("Created user exists", function () {
+            const userId = Number(bru.getVar("userId"));
+            const users = res.getBody();
+
+            expect(users.some(user => user.id === userId)).to.equal(true);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

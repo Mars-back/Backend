@@ -1,0 +1,44 @@
+info:
+  name: Insufficient Funds
+  type: http
+  seq: 8
+
+http:
+  method: POST
+  url: "{{baseUrl}}/record"
+  body:
+    type: json
+    data: |-
+      {
+          "user_id": {{userId}},
+          "category_id": {{categoryId}},
+          "amount": 1000
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Expense is rejected", function () {
+            expect(res.getStatus()).to.equal(400);
+        });
+
+        test("Error type is correct", function () {
+            expect(res.getBody().error).to.equal(
+                "insufficient_funds"
+            );
+        });
+
+        test("Error message is correct", function () {
+            expect(res.getBody().message).to.equal(
+                "Insufficient account balance"
+            );
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

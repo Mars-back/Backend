@@ -1,0 +1,40 @@
+info:
+  name: Top Up Account
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{baseUrl}}/account/{{userId}}/top-up"
+  body:
+    type: json
+    data: |-
+      {
+          "amount": 1000
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Account is topped up", function () {
+            expect(res.getStatus()).to.equal(200);
+        });
+
+        test("User ID is correct", function () {
+            expect(res.getBody().user_id).to.equal(
+                Number(bru.getVar("userId"))
+            );
+        });
+
+        test("Balance is correct", function () {
+            expect(res.getBody().balance).to.equal(1000);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

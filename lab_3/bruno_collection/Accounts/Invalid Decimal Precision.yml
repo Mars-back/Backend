@@ -1,0 +1,37 @@
+info:
+  name: Invalid Decimal Precision
+  type: http
+  seq: 6
+
+http:
+  method: POST
+  url: "{{baseUrl}}/account/{{userId}}/top-up"
+  body:
+    type: json
+    data: '{"amount": 100.123}'
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Invalid amount is rejected", function () {
+            expect(res.getStatus()).to.equal(400);
+        });
+
+        test("Error type is correct", function () {
+            expect(res.getBody().error).to.equal("invalid_request");
+        });
+
+        test("Amount validation error exists", function () {
+            expect(res.getBody().details.some(
+                detail => detail.field === "amount"
+            )).to.equal(true);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

@@ -1,0 +1,32 @@
+info:
+  name: Deleted Record
+  type: http
+  seq: 5
+
+http:
+  method: GET
+  url: "{{baseUrl}}/record/{{recordId}}"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Deleted record is not found", function () {
+            expect(res.getStatus()).to.equal(404);
+        });
+
+        test("Error type is correct", function () {
+            expect(res.getBody().error).to.equal("not_found");
+        });
+
+        test("Error message is correct", function () {
+            expect(res.getBody().message).to.equal("Record not found");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

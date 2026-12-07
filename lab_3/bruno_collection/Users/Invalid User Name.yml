@@ -1,0 +1,40 @@
+info:
+  name: Invalid User Name
+  type: http
+  seq: 4
+
+http:
+  method: POST
+  url: "{{baseUrl}}/user"
+  body:
+    type: json
+    data: |-
+      {
+          "name": ""
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Invalid name is rejected", function () {
+            expect(res.getStatus()).to.equal(400);
+        });
+
+        test("Error type is correct", function () {
+            expect(res.getBody().error).to.equal("invalid_request");
+        });
+
+        test("Name validation error exists", function () {
+            expect(res.getBody().details.some(
+                detail => detail.field === "name"
+            )).to.equal(true);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

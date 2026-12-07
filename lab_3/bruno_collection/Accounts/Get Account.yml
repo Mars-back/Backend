@@ -1,0 +1,38 @@
+info:
+  name: Get Account
+  type: http
+  seq: 1
+
+http:
+  method: GET
+  url: "{{baseUrl}}/account/{{userId}}"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Account is returned", function () {
+            expect(res.getStatus()).to.equal(200);
+        });
+
+        test("Account has an ID", function () {
+            expect(res.getBody().id).to.be.a("number");
+        });
+
+        test("Account belongs to the user", function () {
+            expect(res.getBody().user_id).to.equal(
+                Number(bru.getVar("userId"))
+            );
+        });
+
+        test("Initial balance is zero", function () {
+            expect(res.getBody().balance).to.equal(0);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

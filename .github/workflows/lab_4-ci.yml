@@ -1,0 +1,162 @@
+
+name: Lab 4 - Continuous Integration
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "lab_4/**"
+      - ".github/workflows/lab_4-ci.yml"
+
+  pull_request:
+    branches: [main]
+    paths:
+      - "lab_4/**"
+      - ".github/workflows/lab_4-ci.yml"
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lint-build-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    defaults:
+      run:
+        working-directory: lab_4
+
+    env:
+      COMPOSE_PROJECT_NAME: backend-lab-4-ci
+      POSTGRES_DB: expense_security
+      POSTGRES_USER: expense_user
+      JWT_EXPIRES_IN: "900"
+      API_PORT: "8084"
+      BASE_URL: http://127.0.0.1:8084
+      TEST_ISOLATED_DB: "1"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: lab_4/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run ESLint
+        run: npm run lint
+
+      - name: Run unit tests
+        run: npm run test:unit
+
+      - name: Generate test credentials
+        id: credentials
+        run: |
+          node <<'NODE'
+          const { randomBytes } = require("node:crypto");
+          const { appendFileSync } = require("node:fs");
+
+          const credentials = {
+              POSTGRES_PASSWORD: randomBytes(24).toString("hex"),
+              JWT_SECRET_KEY: randomBytes(32).toString("hex"),
+              TEST_ADMIN_USERNAME: `security_${randomBytes(8).toString("hex")}`,
+              TEST_ADMIN_PASSWORD: randomBytes(24).toString("hex"),
+              BRUNO_TEST_SUFFIX: randomBytes(6).toString("hex"),
+              BRUNO_TEST_PASSWORD: randomBytes(24).toString("hex")
+          };
+
+          for (const [name, value] of Object.entries(credentials)) {
+              if (name.endsWith("PASSWORD") || name === "JWT_SECRET_KEY") {
+                  console.log(`::add-mask::${value}`);
+              }
+
+              appendFileSync(process.env.GITHUB_ENV, `${name}=${value}\n`);
+          }
+          NODE
+
+      - name: Validate Docker Compose
+        run: docker compose config -q
+
+      - name: Build and start containers
+        run: docker compose up -d --build
+
+      - name: Wait for API
+        run: |
+          curl --fail --retry 30 --retry-all-errors --retry-delay 2 --max-time 5 "$BASE_URL/healthz/ready"
+
+      - name: Check database migrations
+        run: |
+          status=$(docker compose exec -T api npm run db:migrate:status)
+          printf '%s\n' "$status"
+          grep -q '^up ' <<< "$status"
+          ! grep -q '^down ' <<< "$status"
+
+      - name: Create test administrator
+        run: |
+          node --input-type=module <<'NODE'
+          const response = await fetch(`${process.env.BASE_URL}/register`, {
+              method: "POST",
+              headers: {
+                  "Content-Type": "application/json"
+              },
+              body: JSON.stringify({
+                  name: "CI Test Administrator",
+                  username: process.env.TEST_ADMIN_USERNAME,
+                  password: process.env.TEST_ADMIN_PASSWORD
+              }),
+              signal: AbortSignal.timeout(10000)
+          });
+
+          if (response.status !== 201) {
+              throw new Error(`Registration failed: HTTP ${response.status}`);
+          }
+          NODE
+
+          docker compose exec -T api npm run create:admin -- "$TEST_ADMIN_USERNAME"
+
+      - name: Run end-to-end tests
+        run: npm run test:e2e
+
+      - name: Run concurrent transaction tests
+        run: npm run test:integration
+
+      - name: Run Bruno API tests
+        working-directory: lab_4/bruno_collection
+        run: npx --yes --package @usebruno/cli bru run --bail
+
+      - name: Run security tests
+        run: npm run test:security
+
+      - name: Verify test data cleanup
+        run: |
+          counts=$(docker compose exec -T db psql \
+            -U "$POSTGRES_USER" \
+            -d "$POSTGRES_DB" \
+            -v ON_ERROR_STOP=1 \
+            -At \
+            -c "SELECT
+                (SELECT COUNT(*) FROM users),
+                (SELECT COUNT(*) FROM accounts),
+                (SELECT COUNT(*) FROM categories),
+                (SELECT COUNT(*) FROM records);")
+
+          echo "Users | Accounts | Categories | Records"
+          echo "$counts"
+
+          test "$counts" = "1|1|0|0"
+
+      - name: Show container logs
+        if: failure() && steps.credentials.outcome == 'success'
+        run: docker compose logs
+
+      - name: Stop containers
+        if: always() && steps.credentials.outcome == 'success'
+        run: docker compose down -v

@@ -12,7 +12,7 @@
 | 1 | Налаштування середовища, Docker Compose, Healthcheck API та CI | [lab_1](./lab_1) |
 | 2 | Проєктування RESTful API (In-Memory) та тестування API у Bruno | [lab_2](./lab_2) |
 | 3 | Інтеграція PostgreSQL, ORM, міграцій, валідації та варіанти бізнес-логіки | [lab_3](./lab_3) |
-| 4 | Лабораторна робота №4 | — |
+| 4 | Аутентифікація (JWT), рольова модель контролю доступу (RBAC) та автоматизоване тестування у CI | [lab_4](./lab_4) |
 | 5 | Лабораторна робота №5 | — |
 
 ## Використані технології
@@ -28,6 +28,7 @@
 - Sequelize ORM та Sequelize CLI
 - Zod
 - Node.js Test Runner (`node:test`)
+- Argon2id та JSON Web Tokens (JWT)
 
 ## Підготовка до запуску
 
@@ -45,6 +46,7 @@ cd Backend
 | 1 | http://127.0.0.1:8081 | Без БД |
 | 2 | http://127.0.0.1:8082 | In-Memory |
 | 3 | http://127.0.0.1:8083 | PostgreSQL |
+| 4 | http://127.0.0.1:8084 | PostgreSQL |
 
 ## Запуск лабораторної роботи №1
 
@@ -164,6 +166,38 @@ docker compose down
 
 Детальна документація: [Лабораторна робота №3](./lab_3/README.md).
 
+## Запуск лабораторної роботи №4
+
+Реалізовано реєстрацію, хешування паролів Argon2id, JWT та три ролі: user, auditor, admin. Збережено бізнес-логіку рахунків.
+
+З кореня репозиторію:
+
+```bash
+cd lab_4
+```
+
+Підготувати локальний `.env` за шаблоном `.env.example`, задавши власний пароль PostgreSQL і випадковий ключ JWT (64 hex-символи). Інструкція з генерування ключів наведена в [README Lab 4](./lab_4/README.md#інструкція-з-запуску). Наявний `.env` не перезаписувати.
+
+```bash
+npm ci
+docker compose up -d --build
+docker compose ps
+```
+
+Публічні маршрути: `/register`, `/login`, `/healthz/live`, `/healthz/ready`. Інші маршрути потребують Bearer JWT.
+
+Для повного локального тестування необхідно підготувати адміністратора відповідно до [інструкції](./lab_4/README.md#створення-першого-адміністратора). Тести останнього адміністратора запускати лише в ізольованому середовищі.
+
+Колекція запитів: [bruno_collection](./lab_4/bruno_collection).
+
+Зупинка зі збереженням даних:
+
+```bash
+docker compose down
+```
+
+Детальна документація: [Лабораторна робота №4](./lab_4/README.md).
+
 ## Автоматичні перевірки
 
 | Лабораторна | GitHub Actions | Перевірки |
@@ -171,11 +205,14 @@ docker compose down
 | 1 | [![CI Lab 1](https://github.com/Mars-back/Backend/actions/workflows/ci.yml/badge.svg)](https://github.com/Mars-back/Backend/actions/workflows/ci.yml) | ESLint, збірка Docker-образу, конфігурація Compose |
 | 2 | [![CI Lab 2](https://github.com/Mars-back/Backend/actions/workflows/lab_2-ci.yml/badge.svg)](https://github.com/Mars-back/Backend/actions/workflows/lab_2-ci.yml) | ESLint, Docker Compose, перевірка `/healthz/live` та `/users` |
 | 3 | [![CI Lab 3](https://github.com/Mars-back/Backend/actions/workflows/lab_3-ci.yml/badge.svg)](https://github.com/Mars-back/Backend/actions/workflows/lab_3-ci.yml) | ESLint, Docker Compose, міграції, Bruno та інтеграційний тест |
+| 4 | [![CI Lab 4](https://github.com/Mars-back/Backend/actions/workflows/lab_4-ci.yml/badge.svg)](https://github.com/Mars-back/Backend/actions/workflows/lab_4-ci.yml) | ESLint, Docker Compose, міграції, Unit, E2E, Integration, Security, Bruno |
 
 | Тестування | Результат останнього підтвердженого запуску |
 |---|---|
 | Lab 2 — Bruno CLI (локально) | 15/15 запитів, 43/43 тести |
 | Lab 3 — Bruno CLI | 28/28 запитів, 82/82 тести |
 | Lab 3 — інтеграційний тест конкурентних транзакцій | 1/1 |
+| Lab 4 — Node.js Test Runner | 50/50 |
+| Lab 4 — Bruno CLI | 68/68 запитів, 158/158 тести |
 
 [Історія запусків GitHub Actions](https://github.com/Mars-back/Backend/actions).

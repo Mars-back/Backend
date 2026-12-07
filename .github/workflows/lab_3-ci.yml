@@ -67,6 +67,9 @@ jobs:
         working-directory: lab_3/bruno_collection
         run: npx --yes --package @usebruno/cli bru run
 
+      - name: Run concurrent transaction tests
+        run: npm run test:integration
+
       - name: Show container logs
         if: failure()
         run: docker compose logs

@@ -7,7 +7,8 @@
     "start": "node server.js",
     "lint": "eslint .",
     "db:migrate": "sequelize-cli db:migrate --config src/config/database.js --migrations-path src/migrations --env development",
-    "db:migrate:status": "sequelize-cli db:migrate:status --config src/config/database.js --migrations-path src/migrations --env development"
+    "db:migrate:status": "sequelize-cli db:migrate:status --config src/config/database.js --migrations-path src/migrations --env development",
+    "test:integration": "node --test tests/concurrency.test.js"
   },
   "keywords": [],
   "author": "",

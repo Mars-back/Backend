@@ -1,0 +1,42 @@
+info:
+  name: Register Second
+  type: http
+  seq: 4
+http:
+  method: POST
+  url: '{{baseUrl}}/register'
+  body:
+    type: json
+    data: |-
+      {
+          "name": "Bruno Second",
+          "username": "bruno_second_{{process.env.BRUNO_TEST_SUFFIX}}",
+          "password": "{{process.env.BRUNO_TEST_PASSWORD}}"
+      }
+  auth: inherit
+runtime:
+  scripts:
+  - type: after-response
+    code: |-
+      if (res.getStatus() === 201) {
+          bru.setVar("secondId", res.getBody().id);
+      }
+  - type: tests
+    code: |-
+      test("HTTP 201", function () {
+          expect(res.getStatus()).to.equal(201);
+      });
+
+      test("role is correct", function () {
+          expect(res.getBody().role).to.equal("user");
+      });
+
+      test("Safe user profile", function () {
+          expect(Object.keys(res.getBody()).sort()).to.deep.equal(["id", "name", "role", "username"]);
+      });
+settings:
+  encodeUrl: true
+  timeout: 10000
+  followRedirects: false
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

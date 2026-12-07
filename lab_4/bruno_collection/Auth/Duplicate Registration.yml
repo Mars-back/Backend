@@ -1,0 +1,33 @@
+info:
+  name: Duplicate Registration
+  type: http
+  seq: 11
+http:
+  method: POST
+  url: '{{baseUrl}}/register'
+  body:
+    type: json
+    data: |-
+      {
+          "name": "Duplicate",
+          "username": "bruno_user_{{process.env.BRUNO_TEST_SUFFIX}}",
+          "password": "{{process.env.BRUNO_TEST_PASSWORD}}"
+      }
+  auth: inherit
+runtime:
+  scripts:
+  - type: tests
+    code: |-
+      test("HTTP 409", function () {
+          expect(res.getStatus()).to.equal(409);
+      });
+
+      test("error is correct", function () {
+          expect(res.getBody().error).to.equal("conflict");
+      });
+settings:
+  encodeUrl: true
+  timeout: 10000
+  followRedirects: false
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

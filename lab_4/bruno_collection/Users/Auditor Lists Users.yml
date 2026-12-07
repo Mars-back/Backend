@@ -1,0 +1,36 @@
+info:
+  name: Auditor Lists Users
+  type: http
+  seq: 4
+http:
+  method: GET
+  url: '{{baseUrl}}/users'
+  headers:
+  - name: Authorization
+    value: Bearer {{auditorToken}}
+  auth: inherit
+runtime:
+  scripts:
+  - type: tests
+    code: |-
+      test("HTTP 200", function () {
+          expect(res.getStatus()).to.equal(200);
+      });
+
+      test("Contains userId", function () {
+          expect(res.getBody().some(item => item.id === Number(bru.getVar("userId")))).to.equal(true);
+      });
+
+      test("Contains secondId", function () {
+          expect(res.getBody().some(item => item.id === Number(bru.getVar("secondId")))).to.equal(true);
+      });
+
+      test("Contains auditorId", function () {
+          expect(res.getBody().some(item => item.id === Number(bru.getVar("auditorId")))).to.equal(true);
+      });
+settings:
+  encodeUrl: true
+  timeout: 10000
+  followRedirects: false
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

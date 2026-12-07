@@ -1,0 +1,49 @@
+info:
+  name: Create Record
+  type: http
+  seq: 1
+http:
+  method: POST
+  url: '{{baseUrl}}/record'
+  headers:
+  - name: Authorization
+    value: Bearer {{userToken}}
+  body:
+    type: json
+    data: |-
+      {
+          "user_id": {{userId}},
+          "category_id": {{globalId}},
+          "amount": 250.5
+      }
+  auth: inherit
+runtime:
+  scripts:
+  - type: after-response
+    code: |-
+      if (res.getStatus() === 201) {
+          bru.setVar("recordId", res.getBody().id);
+      }
+  - type: tests
+    code: |-
+      test("HTTP 201", function () {
+          expect(res.getStatus()).to.equal(201);
+      });
+
+      test("user_id matches", function () {
+          expect(res.getBody().user_id).to.equal(Number(bru.getVar("userId")));
+      });
+
+      test("category_id matches", function () {
+          expect(res.getBody().category_id).to.equal(Number(bru.getVar("globalId")));
+      });
+
+      test("amount is correct", function () {
+          expect(res.getBody().amount).to.equal(250.5);
+      });
+settings:
+  encodeUrl: true
+  timeout: 10000
+  followRedirects: false
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

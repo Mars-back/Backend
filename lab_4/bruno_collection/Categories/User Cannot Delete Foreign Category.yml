@@ -1,0 +1,28 @@
+info:
+  name: User Cannot Delete Foreign Category
+  type: http
+  seq: 8
+http:
+  method: DELETE
+  url: '{{baseUrl}}/category/{{secondCategoryId}}'
+  headers:
+  - name: Authorization
+    value: Bearer {{userToken}}
+  auth: inherit
+runtime:
+  scripts:
+  - type: tests
+    code: |-
+      test("HTTP 404", function () {
+          expect(res.getStatus()).to.equal(404);
+      });
+
+      test("error is correct", function () {
+          expect(res.getBody().error).to.equal("not_found");
+      });
+settings:
+  encodeUrl: true
+  timeout: 10000
+  followRedirects: false
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

@@ -1,0 +1,34 @@
+info:
+  name: Invalid Amount
+  type: http
+  seq: 8
+http:
+  method: POST
+  url: '{{baseUrl}}/account/{{userId}}/top-up'
+  headers:
+  - name: Authorization
+    value: Bearer {{userToken}}
+  body:
+    type: json
+    data: |-
+      {
+          "amount": -1
+      }
+  auth: inherit
+runtime:
+  scripts:
+  - type: tests
+    code: |-
+      test("HTTP 400", function () {
+          expect(res.getStatus()).to.equal(400);
+      });
+
+      test("error is correct", function () {
+          expect(res.getBody().error).to.equal("invalid_request");
+      });
+settings:
+  encodeUrl: true
+  timeout: 10000
+  followRedirects: false
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

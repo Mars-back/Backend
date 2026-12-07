@@ -1,0 +1,36 @@
+info:
+  name: Foreign Record Creation
+  type: http
+  seq: 5
+http:
+  method: POST
+  url: '{{baseUrl}}/record'
+  headers:
+  - name: Authorization
+    value: Bearer {{userToken}}
+  body:
+    type: json
+    data: |-
+      {
+          "user_id": {{secondId}},
+          "category_id": {{globalId}},
+          "amount": 10
+      }
+  auth: inherit
+runtime:
+  scripts:
+  - type: tests
+    code: |-
+      test("HTTP 404", function () {
+          expect(res.getStatus()).to.equal(404);
+      });
+
+      test("error is correct", function () {
+          expect(res.getBody().error).to.equal("not_found");
+      });
+settings:
+  encodeUrl: true
+  timeout: 10000
+  followRedirects: false
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

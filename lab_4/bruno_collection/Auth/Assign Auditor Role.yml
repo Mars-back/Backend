@@ -1,0 +1,38 @@
+info:
+  name: Assign Auditor Role
+  type: http
+  seq: 8
+http:
+  method: PATCH
+  url: '{{baseUrl}}/user/{{auditorId}}/role'
+  headers:
+  - name: Authorization
+    value: Bearer {{adminToken}}
+  body:
+    type: json
+    data: |-
+      {
+          "role": "auditor"
+      }
+  auth: inherit
+runtime:
+  scripts:
+  - type: tests
+    code: |-
+      test("HTTP 200", function () {
+          expect(res.getStatus()).to.equal(200);
+      });
+
+      test("role is correct", function () {
+          expect(res.getBody().role).to.equal("auditor");
+      });
+
+      test("id matches", function () {
+          expect(res.getBody().id).to.equal(Number(bru.getVar("auditorId")));
+      });
+settings:
+  encodeUrl: true
+  timeout: 10000
+  followRedirects: false
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

@@ -1,0 +1,36 @@
+info:
+  name: Filter by Category
+  type: http
+  seq: 8
+http:
+  method: GET
+  url: '{{baseUrl}}/record?category_id={{globalId}}'
+  headers:
+  - name: Authorization
+    value: Bearer {{userToken}}
+  auth: inherit
+runtime:
+  scripts:
+  - type: tests
+    code: |-
+      test("HTTP 200", function () {
+          expect(res.getStatus()).to.equal(200);
+      });
+
+      test("Contains recordId", function () {
+          expect(res.getBody().some(item => item.id === Number(bru.getVar("recordId")))).to.equal(true);
+      });
+
+      test("Does not contain secondRecordId", function () {
+          expect(res.getBody().some(item => item.id === Number(bru.getVar("secondRecordId")))).to.equal(false);
+      });
+
+      test("Only own record", function () {
+          expect(res.getBody()).to.have.lengthOf(1);
+      });
+settings:
+  encodeUrl: true
+  timeout: 10000
+  followRedirects: false
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

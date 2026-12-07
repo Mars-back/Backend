@@ -1,0 +1,36 @@
+info:
+  name: Insufficient Funds
+  type: http
+  seq: 16
+http:
+  method: POST
+  url: '{{baseUrl}}/record'
+  headers:
+  - name: Authorization
+    value: Bearer {{userToken}}
+  body:
+    type: json
+    data: |-
+      {
+          "user_id": {{userId}},
+          "category_id": {{categoryId}},
+          "amount": 1000
+      }
+  auth: inherit
+runtime:
+  scripts:
+  - type: tests
+    code: |-
+      test("HTTP 400", function () {
+          expect(res.getStatus()).to.equal(400);
+      });
+
+      test("error is correct", function () {
+          expect(res.getBody().error).to.equal("insufficient_funds");
+      });
+settings:
+  encodeUrl: true
+  timeout: 10000
+  followRedirects: false
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

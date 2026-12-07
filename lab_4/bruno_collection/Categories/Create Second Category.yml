@@ -1,0 +1,39 @@
+info:
+  name: Create Second Category
+  type: http
+  seq: 3
+http:
+  method: POST
+  url: '{{baseUrl}}/category'
+  headers:
+  - name: Authorization
+    value: Bearer {{secondToken}}
+  body:
+    type: json
+    data: |-
+      {
+          "name": "Bruno Second"
+      }
+  auth: inherit
+runtime:
+  scripts:
+  - type: after-response
+    code: |-
+      if (res.getStatus() === 201) {
+          bru.setVar("secondCategoryId", res.getBody().id);
+      }
+  - type: tests
+    code: |-
+      test("HTTP 201", function () {
+          expect(res.getStatus()).to.equal(201);
+      });
+
+      test("user_id matches", function () {
+          expect(res.getBody().user_id).to.equal(Number(bru.getVar("secondId")));
+      });
+settings:
+  encodeUrl: true
+  timeout: 10000
+  followRedirects: false
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

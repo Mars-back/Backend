@@ -1,0 +1,41 @@
+info:
+  name: Login Administrator
+  type: http
+  seq: 1
+http:
+  method: POST
+  url: '{{baseUrl}}/login'
+  body:
+    type: json
+    data: |-
+      {
+          "username": "{{process.env.TEST_ADMIN_USERNAME}}",
+          "password": "{{process.env.TEST_ADMIN_PASSWORD}}"
+      }
+  auth: inherit
+runtime:
+  scripts:
+  - type: after-response
+    code: |-
+      if (res.getStatus() === 200) {
+          bru.setVar("adminToken", res.getBody().access_token);
+      }
+  - type: tests
+    code: |-
+      test("HTTP 200", function () {
+          expect(res.getStatus()).to.equal(200);
+      });
+
+      test("token_type is correct", function () {
+          expect(res.getBody().token_type).to.equal("Bearer");
+      });
+
+      test("JWT is returned", function () {
+          expect(res.getBody().access_token.split(".")).to.have.lengthOf(3);
+      });
+settings:
+  encodeUrl: true
+  timeout: 10000
+  followRedirects: false
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

@@ -1,0 +1,13 @@
+opencollection: 1.0.0
+info:
+  name: Lab_4_tex
+request:
+  variables:
+  - name: baseUrl
+    value: http://127.0.0.1:8084
+bundled: false
+extensions:
+  bruno:
+    ignore:
+    - node_modules
+    - .git

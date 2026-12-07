@@ -1,0 +1,32 @@
+info:
+  name: Admin Lists Users
+  type: http
+  seq: 5
+http:
+  method: GET
+  url: '{{baseUrl}}/users'
+  headers:
+  - name: Authorization
+    value: Bearer {{adminToken}}
+  auth: inherit
+runtime:
+  scripts:
+  - type: tests
+    code: |-
+      test("HTTP 200", function () {
+          expect(res.getStatus()).to.equal(200);
+      });
+
+      test("Contains userId", function () {
+          expect(res.getBody().some(item => item.id === Number(bru.getVar("userId")))).to.equal(true);
+      });
+
+      test("Administrator is present", function () {
+          expect(res.getBody().some(item => item.role === "admin")).to.equal(true);
+      });
+settings:
+  encodeUrl: true
+  timeout: 10000
+  followRedirects: false
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

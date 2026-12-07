@@ -1,0 +1,6 @@
+info:
+  name: Cleanup
+  type: folder
+  seq: 7
+request:
+  auth: inherit

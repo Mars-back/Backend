@@ -1,0 +1,41 @@
+info:
+  name: Create Second Record
+  type: http
+  seq: 2
+http:
+  method: POST
+  url: '{{baseUrl}}/record'
+  headers:
+  - name: Authorization
+    value: Bearer {{secondToken}}
+  body:
+    type: json
+    data: |-
+      {
+          "user_id": {{secondId}},
+          "category_id": {{globalId}},
+          "amount": 40
+      }
+  auth: inherit
+runtime:
+  scripts:
+  - type: after-response
+    code: |-
+      if (res.getStatus() === 201) {
+          bru.setVar("secondRecordId", res.getBody().id);
+      }
+  - type: tests
+    code: |-
+      test("HTTP 201", function () {
+          expect(res.getStatus()).to.equal(201);
+      });
+
+      test("user_id matches", function () {
+          expect(res.getBody().user_id).to.equal(Number(bru.getVar("secondId")));
+      });
+settings:
+  encodeUrl: true
+  timeout: 10000
+  followRedirects: false
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

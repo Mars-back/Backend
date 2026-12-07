@@ -1,0 +1,6 @@
+info:
+  name: Accounts
+  type: folder
+  seq: 5
+request:
+  auth: inherit

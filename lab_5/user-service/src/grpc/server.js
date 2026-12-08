@@ -1,37 +1,40 @@
 const grpc = require("@grpc/grpc-js");
 const AuthService = require("./contract");
 const resolveIdentity = require("../security/identity");
+const { ROLES } = require("../config/auth");
+const createAuthorizationInterceptor = require("./interceptor");
 
-async function validateToken(call, callback) {
-    const authorization = call.metadata.get("authorization");
+function startGrpcServer() {
+    const methodRoles = new Map([
+        [AuthService.service.ValidateToken.path, ROLES]
+    ]);
 
-    const match = authorization.length === 1 &&
-        typeof authorization[0] === "string" &&
-        authorization[0].match(/^Bearer ([^\s]+)$/i);
+    const { interceptor, getContext } =
+        createAuthorizationInterceptor(
+            methodRoles,
+            resolveIdentity
+        );
 
-    if (!match) {
-        return callback({
-            code: grpc.status.UNAUTHENTICATED,
-            message: "Invalid or missing access token"
-        });
-    }
+    const server = new grpc.Server({
+        interceptors: [interceptor]
+    });
 
-    const token = match[1];
+    function validateToken(call, callback) {
+        const context = getContext(call.metadata);
 
-    if (call.request.token && call.request.token !== token) {
-        return callback({
-            code: grpc.status.UNAUTHENTICATED,
-            message: "Access token mismatch"
-        });
-    }
+        if (!context) {
+            return callback({
+                code: grpc.status.INTERNAL,
+                message: "Authentication context is missing"
+            });
+        }
 
-    try {
-        const identity = await resolveIdentity(token);
+        const { token, identity } = context;
 
-        if (!identity) {
+        if (call.request.token && call.request.token !== token) {
             return callback({
                 code: grpc.status.UNAUTHENTICATED,
-                message: "Invalid or missing access token"
+                message: "Access token mismatch"
             });
         }
 
@@ -40,18 +43,7 @@ async function validateToken(call, callback) {
             user_id: String(identity.userId),
             roles: [identity.role]
         });
-    } catch (error) {
-        console.error("gRPC authentication failed:", error.name);
-
-        callback({
-            code: grpc.status.INTERNAL,
-            message: "Authentication service error"
-        });
     }
-}
-
-function startGrpcServer() {
-    const server = new grpc.Server();
 
     server.addService(AuthService.service, {
         validateToken

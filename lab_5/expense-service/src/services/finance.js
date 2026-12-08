@@ -130,8 +130,53 @@ async function createRecord(input) {
     });
 }
 
+async function deleteRecord(recordId, userId) {
+    validate(idSchema, recordId, "Invalid record ID");
+    validate(idSchema, userId, "Invalid user ID");
+
+    return sequelize.transaction(async transaction => {
+        const account = await lockAccount(userId, transaction);
+
+        const record = await Record.findOne({
+            where: {
+                id: recordId,
+                user_id: userId
+            },
+            transaction,
+            lock: transaction.LOCK.UPDATE
+        });
+
+        if (!record) {
+            throw new ApiError(
+                404,
+                "not_found",
+                "Record not found"
+            );
+        }
+
+        const balanceCents = Math.round(Number(account.balance) * 100);
+        const amountCents = Math.round(Number(record.amount) * 100);
+        const newBalance = balanceCents + amountCents;
+
+        if (newBalance > MAX_BALANCE_CENTS) {
+            throw new ApiError(
+                409,
+                "conflict",
+                "Balance limit exceeded"
+            );
+        }
+
+        await account.update({
+            balance: (newBalance / 100).toFixed(2)
+        }, { transaction });
+
+        await record.destroy({ transaction });
+    });
+}
+
 module.exports = {
     ensureAccount,
     topUp,
-    createRecord
+    createRecord,
+    deleteRecord
 };

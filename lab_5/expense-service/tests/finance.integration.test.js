@@ -4,7 +4,7 @@ const { randomInt } = require("node:crypto");
 
 const sequelize = require("../src/database");
 const { Account, Category, Record } = require("../src/models");
-const { ensureAccount, topUp, createRecord } = require("../src/services/finance");
+const { ensureAccount, topUp, createRecord, deleteRecord } = require("../src/services/finance");
 
 test("Financial operations preserve balance and data integrity", async t => {
     const userId = randomInt(1000000000, 2000000000);
@@ -182,6 +182,103 @@ test("Financial operations preserve balance and data integrity", async t => {
 
             assert.equal(Number(account.balance), 10);
         });
+
+        await t.test("Deleting an expense restores balance only once", async () => {
+            const record = await Record.findOne({
+                where: {
+                    user_id: userId,
+                    amount: "60.00"
+                }
+            });
+
+            assert.ok(record);
+
+            await deleteRecord(record.id, userId);
+
+            await account.reload();
+
+            assert.equal(Number(account.balance), 70);
+            assert.equal(await Record.findByPk(record.id), null);
+
+            await assert.rejects(
+                () => deleteRecord(record.id, userId),
+                {
+                    status: 404,
+                    code: "not_found"
+                }
+            );
+
+            await account.reload();
+
+            assert.equal(Number(account.balance), 70);
+        });
+
+        await t.test("Concurrent deletion cannot refund twice", async () => {
+            const record = await Record.findOne({
+                where: {
+                    user_id: userId,
+                    amount: "30.00"
+                }
+            });
+
+            assert.ok(record);
+
+            const results = await Promise.allSettled([
+                deleteRecord(record.id, userId),
+                deleteRecord(record.id, userId)
+            ]);
+
+            const fulfilled = results.filter(
+                result => result.status === "fulfilled"
+            );
+
+            const rejected = results.filter(
+                result => result.status === "rejected"
+            );
+
+            assert.equal(fulfilled.length, 1);
+            assert.equal(rejected.length, 1);
+            assert.equal(rejected[0].reason.status, 404);
+            assert.equal(rejected[0].reason.code, "not_found");
+
+            await account.reload();
+
+            assert.equal(Number(account.balance), 100);
+
+            const count = await Record.count({
+                where: { user_id: userId }
+            });
+
+            assert.equal(count, 0);
+        });
+
+        await t.test("Refund exceeding balance limit preserves expense", async () => {
+            const record = await createRecord({
+                user_id: userId,
+                category_id: category.id,
+                amount: 0.01
+            });
+
+            const result = await topUp(userId, {
+                amount: 9999999900
+            });
+
+            assert.equal(result.balance, 9999999999.99);
+
+            await assert.rejects(
+                () => deleteRecord(record.id, userId),
+                {
+                    status: 409,
+                    code: "conflict"
+                }
+            );
+
+            await account.reload();
+
+            assert.equal(Number(account.balance), 9999999999.99);
+            assert.ok(await Record.findByPk(record.id));
+        });
+
     } finally {
         await Account.destroy({
             where: { id: accountId }

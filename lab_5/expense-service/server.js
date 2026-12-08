@@ -4,6 +4,7 @@ const createAuthenticate = require("./src/middleware/authenticate");
 const { validateToken, checkUser } = require("./src/grpc/client");
 const createAccountsRouter = require("./src/routes/accounts");
 const createCategoriesRouter = require("./src/routes/categories");
+const createRecordsRouter = require("./src/routes/records");
 const { liveness, createReadiness } = require("./src/routes/health");
 const { notFound, errorHandler } = require("./src/middleware/errorHandler");
 
@@ -20,6 +21,7 @@ const authenticate = createAuthenticate(validateToken);
 
 app.use(createAccountsRouter(authenticate, checkUser));
 app.use(createCategoriesRouter(authenticate));
+app.use(createRecordsRouter(authenticate, checkUser));
 
 app.use(notFound);
 app.use(errorHandler);

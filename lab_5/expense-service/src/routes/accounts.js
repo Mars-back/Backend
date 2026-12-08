@@ -1,7 +1,7 @@
 const express = require("express");
 const authorize = require("../middleware/authorize");
 const { ensureAccount, topUp } = require("../services/finance");
-const { mapAuthError } = require("../middleware/authenticate");
+const { verifyTargetUser } = require("../middleware/authenticate");
 const { Account } = require("../models");
 const { ApiError } = require("../middleware/errorHandler");
 const { idParamSchema, validate } = require("../schemas");
@@ -74,25 +74,7 @@ function createAccountsRouter(authenticate, checkUser) {
 
             checkAccountAccess(req.auth, userId);
 
-            if (req.auth.userId !== userId) {
-                const token = req.get("Authorization").slice(7);
-
-                let exists;
-
-                try {
-                    exists = await checkUser(token, userId);
-                } catch (error) {
-                    throw mapAuthError(error, res);
-                }
-
-                if (!exists) {
-                    throw new ApiError(
-                        404,
-                        "not_found",
-                        "User not found"
-                    );
-                }
-            }
+            await verifyTargetUser(req, res, userId, checkUser);
 
             const account = await topUp(userId, req.body);
 

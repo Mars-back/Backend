@@ -65,5 +65,37 @@ function createAuthenticate(validateToken) {
     };
 }
 
+async function verifyTargetUser(req, res, userId, checkUser) {
+    if (req.auth.userId === userId) {
+        return;
+    }
+
+    if (req.auth.role !== "admin") {
+        throw new ApiError(
+            404,
+            "not_found",
+            "User not found"
+        );
+    }
+
+    const token = req.get("Authorization").slice(7);
+
+    let exists;
+
+    try {
+        exists = await checkUser(token, userId);
+    } catch (error) {
+        throw mapAuthError(error, res);
+    }
+
+    if (!exists) {
+        throw new ApiError(
+            404,
+            "not_found",
+            "User not found"
+        );
+    }
+}
+
 module.exports = createAuthenticate;
-module.exports.mapAuthError = mapAuthError;
+module.exports.verifyTargetUser = verifyTargetUser;

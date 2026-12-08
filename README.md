@@ -13,7 +13,7 @@
 | 2 | Проєктування RESTful API (In-Memory) та тестування API у Bruno | [lab_2](./lab_2) |
 | 3 | Інтеграція PostgreSQL, ORM, міграцій, валідації та варіанти бізнес-логіки | [lab_3](./lab_3) |
 | 4 | Аутентифікація (JWT), рольова модель контролю доступу (RBAC) та автоматизоване тестування у CI | [lab_4](./lab_4) |
-| 5 | Лабораторна робота №5 | — |
+| 5 | Мікросервісна декомпозиція, gRPC, Protobuf, Interceptors та JSON-RPC 2.0 | [lab_5](./lab_5) |
 
 ## Використані технології
 
@@ -29,6 +29,8 @@
 - Zod
 - Node.js Test Runner (`node:test`)
 - Argon2id та JSON Web Tokens (JWT)
+- gRPC (HTTP/2) та Protocol Buffers
+- JSON-RPC 2.0 (Single, Batch, Notifications)
 
 ## Підготовка до запуску
 
@@ -47,6 +49,7 @@ cd Backend
 | 2 | http://127.0.0.1:8082 | In-Memory |
 | 3 | http://127.0.0.1:8083 | PostgreSQL |
 | 4 | http://127.0.0.1:8084 | PostgreSQL |
+| 5 | User: http://127.0.0.1:8085, Expense: http://127.0.0.1:8086, gRPC: 127.0.0.1:50051 | Дві незалежні PostgreSQL |
 
 ## Запуск лабораторної роботи №1
 
@@ -198,6 +201,38 @@ docker compose down
 
 Детальна документація: [Лабораторна робота №4](./lab_4/README.md).
 
+## Запуск лабораторної роботи №5
+
+Застосунок розділено на User Service та Expense Service з окремими PostgreSQL. Перевірка JWT та ролей виконується через gRPC. У Expense Service додано `POST /rpc` (JSON-RPC 2.0).
+
+```bash
+cd lab_5
+```
+
+Створити `.env` за шаблоном `.env.example`, встановити паролі обох БД та випадковий ключ JWT (64 hex-символи). Наявний `.env` не перезаписувати. Деталі: [README Lab 5](./lab_5/README.md#змінні-середовища).
+
+```bash
+docker compose up -d --build
+docker compose ps
+```
+
+Перевірка API:
+
+- http://127.0.0.1:8085/healthz/ready
+- http://127.0.0.1:8086/healthz/ready
+
+Адреса gRPC на хості: `127.0.0.1:50051`.
+
+Колекція запитів: [bruno_collection](./lab_5/bruno_collection). Перед повним запуском підготувати адміністратора і тестові змінні за [інструкцією](./lab_5/README.md#тестування-api-у-bruno).
+
+Зупинка зі збереженням даних:
+
+```bash
+docker compose down
+```
+
+Детальна документація: [Лабораторна робота №5](./lab_5/README.md).
+
 ## Автоматичні перевірки
 
 | Лабораторна | GitHub Actions | Перевірки |
@@ -206,6 +241,7 @@ docker compose down
 | 2 | [![CI Lab 2](https://github.com/Mars-back/Backend/actions/workflows/lab_2-ci.yml/badge.svg)](https://github.com/Mars-back/Backend/actions/workflows/lab_2-ci.yml) | ESLint, Docker Compose, перевірка `/healthz/live` та `/users` |
 | 3 | [![CI Lab 3](https://github.com/Mars-back/Backend/actions/workflows/lab_3-ci.yml/badge.svg)](https://github.com/Mars-back/Backend/actions/workflows/lab_3-ci.yml) | ESLint, Docker Compose, міграції, Bruno та інтеграційний тест |
 | 4 | [![CI Lab 4](https://github.com/Mars-back/Backend/actions/workflows/lab_4-ci.yml/badge.svg)](https://github.com/Mars-back/Backend/actions/workflows/lab_4-ci.yml) | ESLint, Docker Compose, міграції, Unit, E2E, Integration, Security, Bruno |
+| 5 | [![CI Lab 5](https://github.com/Mars-back/Backend/actions/workflows/lab_5-ci.yml/badge.svg)](https://github.com/Mars-back/Backend/actions/workflows/lab_5-ci.yml) | ESLint, Unit, Protobuf, Docker Compose, міграції, Finance Integration, gRPC Integration, Bruno HTTP, перевірка БД |
 
 | Тестування | Результат останнього підтвердженого запуску |
 |---|---|
@@ -214,5 +250,11 @@ docker compose down
 | Lab 3 — інтеграційний тест конкурентних транзакцій | 1/1 |
 | Lab 4 — Node.js Test Runner | 50/50 |
 | Lab 4 — Bruno CLI | 68/68 запитів, 158/158 тести |
+| Lab 5 — Node.js Test Runner (CI) | 130/130 |
+| Lab 5 — Bruno CLI (CI) | 106/106 запитів, 195/195 тести |
+| Lab 5 — Bruno gRPC (локально) | 8/8 очікуваних відповідей |
+| Lab 5 — ізоляція БД (локально) | 8/8 |
+
+[Успішний запуск CI Lab 5](https://github.com/Mars-back/Backend/actions/runs/47969321962).
 
 [Історія запусків GitHub Actions](https://github.com/Mars-back/Backend/actions).

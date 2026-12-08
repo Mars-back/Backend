@@ -1,12 +1,14 @@
 const grpc = require("@grpc/grpc-js");
 const AuthService = require("./contract");
+const { User } = require("../models");
 const resolveIdentity = require("../security/identity");
 const { ROLES } = require("../config/auth");
 const createAuthorizationInterceptor = require("./interceptor");
 
 function startGrpcServer() {
     const methodRoles = new Map([
-        [AuthService.service.ValidateToken.path, ROLES]
+        [AuthService.service.ValidateToken.path, ROLES],
+        [AuthService.service.CheckUser.path, ["admin"]]
     ]);
 
     const { interceptor, getContext } =
@@ -45,8 +47,46 @@ function startGrpcServer() {
         });
     }
 
+    async function checkUser(call, callback) {
+        const context = getContext(call.metadata);
+
+        if (!context) {
+            return callback({
+                code: grpc.status.INTERNAL,
+                message: "Authentication context is missing"
+            });
+        }
+
+        const userId = call.request.user_id;
+
+        if (!Number.isInteger(userId) || userId <= 0) {
+            return callback({
+                code: grpc.status.INVALID_ARGUMENT,
+                message: "Invalid user ID"
+            });
+        }
+
+        try {
+            const user = await User.findByPk(userId, {
+                attributes: ["id"]
+            });
+
+            callback(null, {
+                exists: Boolean(user)
+            });
+        } catch (error) {
+            console.error("User lookup failed:", error.name);
+
+            callback({
+                code: grpc.status.INTERNAL,
+                message: "User lookup failed"
+            });
+        }
+    }
+
     server.addService(AuthService.service, {
-        validateToken
+        validateToken,
+        checkUser
     });
 
     return new Promise((resolve, reject) => {

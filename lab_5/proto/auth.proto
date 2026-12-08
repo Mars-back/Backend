@@ -4,6 +4,7 @@ package auth;
 
 service AuthService {
     rpc ValidateToken (ValidateTokenRequest) returns (ValidateTokenResponse);
+    rpc CheckUser (CheckUserRequest) returns (CheckUserResponse);
 }
 
 message ValidateTokenRequest {
@@ -14,4 +15,12 @@ message ValidateTokenResponse {
     bool is_valid = 1;
     string user_id = 2;
     repeated string roles = 3;
+}
+
+message CheckUserRequest {
+    int32 user_id = 1;
+}
+
+message CheckUserResponse {
+    bool exists = 1;
 }

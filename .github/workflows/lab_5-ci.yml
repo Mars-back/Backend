@@ -1,0 +1,281 @@
+name: Lab 5 - Continuous Integration
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "lab_5/**"
+      - ".github/workflows/lab_5-ci.yml"
+
+  pull_request:
+    branches: [main]
+    paths:
+      - "lab_5/**"
+      - ".github/workflows/lab_5-ci.yml"
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lint-build-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    defaults:
+      run:
+        working-directory: lab_5
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: |
+            lab_5/user-service/package-lock.json
+            lab_5/expense-service/package-lock.json
+
+      - name: Install User Service dependencies
+        working-directory: lab_5/user-service
+        run: npm ci
+
+      - name: Install Expense Service dependencies
+        working-directory: lab_5/expense-service
+        run: npm ci
+
+      - name: Run User Service ESLint
+        working-directory: lab_5/user-service
+        run: npm run lint
+
+      - name: Run Expense Service ESLint
+        working-directory: lab_5/expense-service
+        run: npm run lint
+
+      - name: Run User Service unit tests
+        working-directory: lab_5/user-service
+        run: npm run test:unit
+
+      - name: Run Expense Service unit tests
+        working-directory: lab_5/expense-service
+        run: npm run test:unit
+
+      - name: Test User Service Protobuf contract
+        working-directory: lab_5/user-service
+        run: node --test ../proto/auth.contract.test.js
+
+      - name: Test Expense Service Protobuf contract
+        working-directory: lab_5/expense-service
+        run: node --test ../proto/auth.contract.test.js
+
+      - name: Verify Bruno Protobuf contract
+        run: cmp proto/auth.proto bruno_collection/proto/auth.proto
+      - name: Generate test credentials
+        id: credentials
+        run: |
+          node <<'NODE'
+          const { randomBytes } = require("node:crypto");
+          const { appendFileSync } = require("node:fs");
+
+          const credentials = {
+              USER_DB_PASSWORD: randomBytes(24).toString("hex"),
+              EXPENSE_DB_PASSWORD: randomBytes(24).toString("hex"),
+              JWT_SECRET_KEY: randomBytes(32).toString("hex"),
+              JWT_EXPIRES_IN: "900",
+              TEST_ADMIN_USERNAME: "ci_administrator",
+              TEST_ADMIN_PASSWORD: randomBytes(24).toString("hex"),
+              BRUNO_TEST_SUFFIX: randomBytes(6).toString("hex"),
+              BRUNO_TEST_PASSWORD: randomBytes(24).toString("hex")
+          };
+
+          for (const [name, value] of Object.entries(credentials)) {
+              if (name.endsWith("PASSWORD") || name === "JWT_SECRET_KEY") {
+                  console.log(`::add-mask::${value}`);
+              }
+
+              appendFileSync(process.env.GITHUB_ENV, `${name}=${value}\n`);
+          }
+          NODE
+
+      - name: Validate Docker Compose
+        run: docker compose config -q
+
+      - name: Build and start containers
+        run: docker compose up -d --build
+
+      - name: Wait for User Service
+        run: |
+          curl --fail --retry 30 --retry-all-errors \
+            --retry-delay 2 --max-time 5 \
+            http://127.0.0.1:8085/healthz/ready
+
+      - name: Wait for Expense Service
+        run: |
+          curl --fail --retry 30 --retry-all-errors \
+            --retry-delay 2 --max-time 5 \
+            http://127.0.0.1:8086/healthz/ready
+
+      - name: Check database migrations
+        run: |
+          for service in user-service expense-service; do
+              echo "=== $service ==="
+
+              status=$(docker compose exec -T "$service" npm run db:migrate:status)
+
+              printf '%s\n' "$status"
+
+              grep -q '^up ' <<< "$status" || exit 1
+              ! grep -q '^down ' <<< "$status" || exit 1
+          done
+
+      - name: Create test administrator
+        run: |
+          node --input-type=module <<'NODE'
+          const response = await fetch("http://127.0.0.1:8085/register", {
+              method: "POST",
+              headers: {
+                  "Content-Type": "application/json"
+              },
+              body: JSON.stringify({
+                  name: "CI Administrator",
+                  username: process.env.TEST_ADMIN_USERNAME,
+                  password: process.env.TEST_ADMIN_PASSWORD
+              }),
+              signal: AbortSignal.timeout(10000)
+          });
+
+          if (response.status !== 201) {
+              throw new Error(`Registration failed: HTTP ${response.status}`);
+          }
+          NODE
+
+          docker compose exec -T user-service \
+            npm run create:admin -- "$TEST_ADMIN_USERNAME"
+
+      - name: Run financial integration tests
+        run: |
+          docker compose run --rm --no-deps \
+            --volume "$PWD/expense-service/tests:/app/tests:ro" \
+            expense-service npm run test:integration
+
+      - name: Run gRPC integration tests
+        working-directory: lab_5/expense-service
+        run: |
+          node --input-type=module <<'NODE'
+          import { spawnSync } from "node:child_process";
+
+          const baseUrl = "http://127.0.0.1:8085";
+
+          async function post(path, body, expectedStatus) {
+              const response = await fetch(baseUrl + path, {
+                  method: "POST",
+                  headers: {
+                      "Content-Type": "application/json"
+                  },
+                  body: JSON.stringify(body),
+                  signal: AbortSignal.timeout(10000)
+              });
+
+              if (response.status !== expectedStatus) {
+                  throw new Error(`${path}: HTTP ${response.status}`);
+              }
+
+              return response.json();
+          }
+
+          const user = {
+              username: `ci_grpc_${process.env.BRUNO_TEST_SUFFIX}`,
+              password: process.env.BRUNO_TEST_PASSWORD
+          };
+
+          await post("/register", {
+              name: "CI gRPC User",
+              ...user
+          }, 201);
+
+          const userLogin = await post("/login", user, 200);
+
+          const adminLogin = await post("/login", {
+              username: process.env.TEST_ADMIN_USERNAME,
+              password: process.env.TEST_ADMIN_PASSWORD
+          }, 200);
+
+          for (const token of [userLogin.access_token, adminLogin.access_token]) {
+              if (!token) {
+                  throw new Error("Missing access token");
+              }
+
+              console.log(`::add-mask::${token}`);
+          }
+
+          const result = spawnSync(process.execPath, [
+              "--test",
+              "tests/grpc.integration.test.js"
+          ], {
+              stdio: "inherit",
+              env: {
+                  ...process.env,
+                  USER_GRPC_ADDRESS: "127.0.0.1:50051",
+                  TEST_USER_TOKEN: userLogin.access_token,
+                  TEST_ADMIN_TOKEN: adminLogin.access_token
+              }
+          });
+
+          if (result.error) {
+              throw result.error;
+          }
+
+          process.exitCode = result.status ?? 1;
+          NODE
+
+      - name: Run Bruno API tests
+        working-directory: lab_5/bruno_collection
+        run: |
+          npx --yes --package @usebruno/cli@4.4.0 bru run \
+            Healthcheck Auth Users Accounts Categories Records JSON-RPC Cleanup \
+            -r --bail
+
+      - name: Verify test data cleanup
+        run: |
+          user_counts=$(docker compose exec -T user-db psql \
+            -U user_service \
+            -d users_lab5 \
+            -v ON_ERROR_STOP=1 \
+            -At \
+            -c "SELECT
+                COUNT(*),
+                COUNT(*) FILTER (WHERE role = 'admin'),
+                COUNT(*) FILTER (WHERE role = 'auditor')
+                FROM users;")
+
+          expense_counts=$(docker compose exec -T expense-db psql \
+            -U expense_service \
+            -d expenses_lab5 \
+            -v ON_ERROR_STOP=1 \
+            -At \
+            -c "SELECT
+                (SELECT COUNT(*) FROM accounts),
+                (SELECT COUNT(*) FROM categories),
+                (SELECT COUNT(*) FROM records),
+                (SELECT COALESCE(SUM(balance), 0) FROM accounts);")
+
+          echo "Users | Administrators | Auditors"
+          echo "$user_counts"
+
+          echo "Accounts | Categories | Records | Balance"
+          echo "$expense_counts"
+
+          test "$user_counts" = "3|1|0"
+          test "$expense_counts" = "1|0|0|150.00"
+
+      - name: Show container logs
+        if: failure() && steps.credentials.outcome == 'success'
+        run: docker compose logs --tail 100
+
+      - name: Stop containers
+        if: always() && steps.credentials.outcome == 'success'
+        run: docker compose down

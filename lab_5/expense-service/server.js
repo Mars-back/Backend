@@ -3,6 +3,7 @@ const sequelize = require("./src/database");
 const createAuthenticate = require("./src/middleware/authenticate");
 const { validateToken, checkUser } = require("./src/grpc/client");
 const createAccountsRouter = require("./src/routes/accounts");
+const createCategoriesRouter = require("./src/routes/categories");
 const { liveness, createReadiness } = require("./src/routes/health");
 const { notFound, errorHandler } = require("./src/middleware/errorHandler");
 
@@ -18,6 +19,7 @@ app.get("/healthz/ready", createReadiness(sequelize));
 const authenticate = createAuthenticate(validateToken);
 
 app.use(createAccountsRouter(authenticate, checkUser));
+app.use(createCategoriesRouter(authenticate));
 
 app.use(notFound);
 app.use(errorHandler);

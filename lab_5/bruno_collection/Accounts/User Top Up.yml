@@ -1,0 +1,34 @@
+info:
+  name: User Top Up
+  type: http
+  seq: 4
+http:
+  method: POST
+  url: '{{expenseUrl}}/account/{{userId}}/top-up'
+  headers:
+  - name: Authorization
+    value: Bearer {{userToken}}
+  body:
+    type: json
+    data: |-
+      {
+          "amount": 100
+      }
+  auth: inherit
+runtime:
+  scripts:
+  - type: tests
+    code: |-
+      test("HTTP 200", function () {
+          expect(res.getStatus()).to.equal(200);
+      });
+
+      test("Response contract", function () {
+          expect(res.getBody().balance).to.equal(100);
+      });
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: false
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

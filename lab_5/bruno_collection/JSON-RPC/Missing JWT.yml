@@ -1,0 +1,38 @@
+info:
+  name: Missing JWT
+  type: http
+  seq: 26
+http:
+  method: POST
+  url: '{{expenseUrl}}/rpc'
+  body:
+    type: json
+    data: |-
+      {
+          "jsonrpc": "2.0",
+          "method": "create_record",
+          "params": {
+              "user_id": {{userId}},
+              "category_id": {{categoryId}},
+              "amount": 1
+          },
+          "id": 1
+      }
+  auth: inherit
+runtime:
+  scripts:
+  - type: tests
+    code: |-
+      test("HTTP 401", function () {
+          expect(res.getStatus()).to.equal(401);
+      });
+
+      test("Response contract", function () {
+          expect(res.getBody().error).to.equal("unauthorized");
+      });
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: false
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

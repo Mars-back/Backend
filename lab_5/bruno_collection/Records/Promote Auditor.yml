@@ -1,0 +1,35 @@
+info:
+  name: Promote Auditor
+  type: http
+  seq: 12
+http:
+  method: PATCH
+  url: '{{userUrl}}/user/{{auditorId}}/role'
+  headers:
+  - name: Authorization
+    value: Bearer {{adminToken}}
+  body:
+    type: json
+    data: |-
+      {
+          "role": "auditor"
+      }
+  auth: inherit
+runtime:
+  scripts:
+  - type: tests
+    code: |-
+      test("HTTP 200", function () {
+          expect(res.getStatus()).to.equal(200);
+      });
+
+      test("Response contract", function () {
+          expect(res.getBody().id).to.equal(Number(bru.getVar("auditorId")));
+          expect(res.getBody().role).to.equal("auditor");
+      });
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: false
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

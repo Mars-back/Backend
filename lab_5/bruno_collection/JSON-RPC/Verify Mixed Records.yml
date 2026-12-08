@@ -1,0 +1,29 @@
+info:
+  name: Verify Mixed Records
+  type: http
+  seq: 13
+http:
+  method: GET
+  url: '{{expenseUrl}}/record?category_id={{categoryId}}'
+  headers:
+  - name: Authorization
+    value: Bearer {{userToken}}
+  auth: inherit
+runtime:
+  scripts:
+  - type: tests
+    code: |-
+      test("HTTP 200", function () {
+          expect(res.getStatus()).to.equal(200);
+      });
+
+      test("Response contract", function () {
+          expect(res.getBody().map(r => r.id)).to.deep.equal([Number(bru.getVar("rpcMixed1Id")), Number(bru.getVar("rpcMixed2Id"))]);
+          expect(res.getBody().map(r => r.amount)).to.deep.equal([100,45.5]);
+      });
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: false
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

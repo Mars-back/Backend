@@ -1,0 +1,35 @@
+info:
+  name: Malformed JSON
+  type: http
+  seq: 25
+http:
+  method: POST
+  url: '{{expenseUrl}}/rpc'
+  headers:
+  - name: Content-Type
+    value: application/json
+  body:
+    type: text
+    data: |-
+      {
+  auth: inherit
+runtime:
+  scripts:
+  - type: tests
+    code: |-
+      test("HTTP 400", function () {
+          expect(res.getStatus()).to.equal(400);
+      });
+
+      test("Response contract", function () {
+          expect(res.getBody().jsonrpc).to.equal("2.0");
+          expect(res.getBody().error.code).to.equal(-32700);
+          expect(res.getBody().id).to.equal(null);
+          expect(res.getBody()).not.to.have.property("result");
+      });
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: false
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

@@ -1,0 +1,34 @@
+info:
+  name: Validate Auditor Token
+  type: grpc
+  seq: 2
+grpc:
+  url: '{{grpcUrl}}'
+  method: /auth.AuthService/ValidateToken
+  methodType: unary
+  protoFilePath: proto/auth.proto
+  metadata:
+  - name: authorization
+    value: Bearer {{auditorToken}}
+  message:
+  - title: message 1
+    message: |-
+      {
+          "token": "{{auditorToken}}"
+      }
+  auth: none
+runtime:
+  scripts:
+  - type: grpc:after-message-receive
+    code: |-
+      test("Response contract", function () {
+          const b = bru.grpc.response.message.data;
+          expect(b.is_valid).to.equal(true);
+          expect(b.roles).to.deep.equal(["auditor"]);
+      });
+  - type: grpc:after-call-end
+    code: |-
+      test("gRPC status 0", function () {
+          expect(bru.grpc.response.statusCode).to.equal(0);
+      });
+docs: 'Expected gRPC status: 0. Run in Bruno GUI after exposing the local gRPC port and executing Auth through JSON-RPC.'

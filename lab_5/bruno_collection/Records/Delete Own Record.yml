@@ -1,0 +1,24 @@
+info:
+  name: Delete Own Record
+  type: http
+  seq: 24
+http:
+  method: DELETE
+  url: '{{expenseUrl}}/record/{{restRecordId}}'
+  headers:
+  - name: Authorization
+    value: Bearer {{userToken}}
+  auth: inherit
+runtime:
+  scripts:
+  - type: tests
+    code: |-
+      test("HTTP 204", function () {
+          expect(res.getStatus()).to.equal(204);
+      });
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: false
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

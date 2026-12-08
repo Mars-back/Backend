@@ -1,0 +1,27 @@
+info:
+  name: Check User as Auditor
+  type: grpc
+  seq: 8
+grpc:
+  url: '{{grpcUrl}}'
+  method: /auth.AuthService/CheckUser
+  methodType: unary
+  protoFilePath: proto/auth.proto
+  metadata:
+  - name: authorization
+    value: Bearer {{auditorToken}}
+  message:
+  - title: message 1
+    message: |-
+      {
+          "user_id": {{userId}}
+      }
+  auth: none
+runtime:
+  scripts:
+  - type: grpc:after-call-end
+    code: |-
+      test("gRPC status 7", function () {
+          expect(bru.grpc.response.statusCode).to.equal(7);
+      });
+docs: 'Expected gRPC status: 7. Run in Bruno GUI after exposing the local gRPC port and executing Auth through JSON-RPC.'

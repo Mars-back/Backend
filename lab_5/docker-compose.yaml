@@ -9,6 +9,7 @@ services:
         contracts: ./proto
     ports:
       - "127.0.0.1:${USER_API_PORT:-8085}:8080"
+      - "127.0.0.1:50051:50051"
     environment:
       PORT: 8080
       DB_HOST: user-db

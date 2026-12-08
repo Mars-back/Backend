@@ -1,0 +1,28 @@
+info:
+  name: Auditor Cannot Delete Record
+  type: http
+  seq: 21
+http:
+  method: DELETE
+  url: '{{expenseUrl}}/record/{{restRecordId}}'
+  headers:
+  - name: Authorization
+    value: Bearer {{auditorToken}}
+  auth: inherit
+runtime:
+  scripts:
+  - type: tests
+    code: |-
+      test("HTTP 403", function () {
+          expect(res.getStatus()).to.equal(403);
+      });
+
+      test("Response contract", function () {
+          expect(res.getBody().error).to.equal("forbidden");
+      });
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: false
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

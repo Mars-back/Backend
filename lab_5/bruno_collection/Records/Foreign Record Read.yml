@@ -1,0 +1,28 @@
+info:
+  name: Foreign Record Read
+  type: http
+  seq: 6
+http:
+  method: GET
+  url: '{{expenseUrl}}/record/{{restRecordId}}'
+  headers:
+  - name: Authorization
+    value: Bearer {{oldAuditorToken}}
+  auth: inherit
+runtime:
+  scripts:
+  - type: tests
+    code: |-
+      test("HTTP 404", function () {
+          expect(res.getStatus()).to.equal(404);
+      });
+
+      test("Response contract", function () {
+          expect(res.getBody().error).to.equal("not_found");
+      });
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: false
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

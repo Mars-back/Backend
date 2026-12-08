@@ -1,0 +1,39 @@
+info:
+  name: Register Auditor Candidate
+  type: http
+  seq: 3
+http:
+  method: POST
+  url: '{{userUrl}}/register'
+  body:
+    type: json
+    data: |-
+      {
+          "name": "Bruno Auditor Candidate",
+          "username": "lab5_auditor_{{process.env.BRUNO_TEST_SUFFIX}}",
+          "password": "{{process.env.BRUNO_TEST_PASSWORD}}"
+      }
+  auth: inherit
+runtime:
+  scripts:
+  - type: after-response
+    code: |-
+      if (res.getStatus() === 201) {
+          bru.setVar("auditorId", res.getBody().id);
+      }
+  - type: tests
+    code: |-
+      test("HTTP 201", function () {
+          expect(res.getStatus()).to.equal(201);
+      });
+
+      test("Response contract", function () {
+          expect(res.getBody().role).to.equal("user");
+          expect(Object.keys(res.getBody()).sort()).to.deep.equal(["id", "name", "role", "username"]);
+      });
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: false
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

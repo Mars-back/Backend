@@ -1,0 +1,24 @@
+info:
+  name: Refund Notification 2
+  type: http
+  seq: 35
+http:
+  method: DELETE
+  url: '{{expenseUrl}}/record/{{notificationId2}}'
+  headers:
+  - name: Authorization
+    value: Bearer {{userToken}}
+  auth: inherit
+runtime:
+  scripts:
+  - type: tests
+    code: |-
+      test("HTTP 204", function () {
+          expect(res.getStatus()).to.equal(204);
+      });
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: false
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

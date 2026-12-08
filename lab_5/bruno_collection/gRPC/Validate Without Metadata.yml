@@ -1,0 +1,24 @@
+info:
+  name: Validate Without Metadata
+  type: grpc
+  seq: 3
+grpc:
+  url: '{{grpcUrl}}'
+  method: /auth.AuthService/ValidateToken
+  methodType: unary
+  protoFilePath: proto/auth.proto
+  message:
+  - title: message 1
+    message: |-
+      {
+          "token": "{{userToken}}"
+      }
+  auth: none
+runtime:
+  scripts:
+  - type: grpc:after-call-end
+    code: |-
+      test("gRPC status 16", function () {
+          expect(bru.grpc.response.statusCode).to.equal(16);
+      });
+docs: 'Expected gRPC status: 16. Run in Bruno GUI after exposing the local gRPC port and executing Auth through JSON-RPC.'

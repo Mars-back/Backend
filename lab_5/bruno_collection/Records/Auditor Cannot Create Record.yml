@@ -1,0 +1,36 @@
+info:
+  name: Auditor Cannot Create Record
+  type: http
+  seq: 20
+http:
+  method: POST
+  url: '{{expenseUrl}}/record'
+  headers:
+  - name: Authorization
+    value: Bearer {{auditorToken}}
+  body:
+    type: json
+    data: |-
+      {
+          "user_id": {{userId}},
+          "category_id": {{categoryId}},
+          "amount": 1
+      }
+  auth: inherit
+runtime:
+  scripts:
+  - type: tests
+    code: |-
+      test("HTTP 403", function () {
+          expect(res.getStatus()).to.equal(403);
+      });
+
+      test("Response contract", function () {
+          expect(res.getBody().error).to.equal("forbidden");
+      });
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: false
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

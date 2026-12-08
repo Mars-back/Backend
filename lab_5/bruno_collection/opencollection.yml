@@ -1,0 +1,24 @@
+opencollection: 1.0.0
+info:
+  name: Lab_5
+config:
+  protobuf:
+    protoFiles:
+    - path: proto/auth.proto
+      type: file
+request:
+  variables:
+  - name: userUrl
+    value: http://127.0.0.1:8085
+  - name: expenseUrl
+    value: http://127.0.0.1:8086
+  - name: grpcUrl
+    value: grpc://127.0.0.1:50051
+bundled: false
+extensions:
+  bruno:
+    ignore:
+    - node_modules
+    - .git
+    - .env
+    - proto

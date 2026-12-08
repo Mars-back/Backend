@@ -1,0 +1,66 @@
+info:
+  name: Batch Create Records
+  type: http
+  seq: 5
+http:
+  method: POST
+  url: '{{expenseUrl}}/rpc'
+  headers:
+  - name: Authorization
+    value: Bearer {{userToken}}
+  body:
+    type: json
+    data: |-
+      [
+          {
+              "jsonrpc": "2.0",
+              "method": "create_record",
+              "params": {
+                  "user_id": {{userId}},
+                  "category_id": {{categoryId}},
+                  "amount": 100
+              },
+              "id": 1
+          },
+          {
+              "jsonrpc": "2.0",
+              "method": "create_record",
+              "params": {
+                  "user_id": {{userId}},
+                  "category_id": {{globalId}},
+                  "amount": 45.5
+              },
+              "id": 2
+          }
+      ]
+  auth: inherit
+runtime:
+  scripts:
+  - type: after-response
+    code: |-
+      if (res.getStatus() === 200) {
+          const b = res.getBody();
+          if (Array.isArray(b) && b.length === 2 && b.every(x => x.result)) {
+              bru.setVar("rpcBatch1Id", b[0].result.record_id);
+              bru.setVar("rpcBatch2Id", b[1].result.record_id);
+          }
+      }
+  - type: tests
+    code: |-
+      test("HTTP 200", function () {
+          expect(res.getStatus()).to.equal(200);
+      });
+
+      test("Response contract", function () {
+          const b = res.getBody();
+          expect(b).to.have.lengthOf(2);
+          expect(b.map(x => x.id)).to.deep.equal([1, 2]);
+          expect(b.every(x => x.jsonrpc === "2.0" && x.result.status === "created")).to.equal(true);
+          expect(b[0].result.record_id).not.to.equal(b[1].result.record_id);
+      });
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: false
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

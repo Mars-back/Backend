@@ -1,0 +1,24 @@
+info:
+  name: Refund Mixed One
+  type: http
+  seq: 14
+http:
+  method: DELETE
+  url: '{{expenseUrl}}/record/{{rpcMixed1Id}}'
+  headers:
+  - name: Authorization
+    value: Bearer {{userToken}}
+  auth: inherit
+runtime:
+  scripts:
+  - type: tests
+    code: |-
+      test("HTTP 204", function () {
+          expect(res.getStatus()).to.equal(204);
+      });
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: false
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

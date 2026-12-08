@@ -1,0 +1,44 @@
+info:
+  name: Invalid Params
+  type: http
+  seq: 21
+http:
+  method: POST
+  url: '{{expenseUrl}}/rpc'
+  headers:
+  - name: Authorization
+    value: Bearer {{userToken}}
+  body:
+    type: json
+    data: |-
+      {
+          "jsonrpc": "2.0",
+          "method": "create_record",
+          "params": {
+              "user_id": {{userId}},
+              "category_id": {{categoryId}},
+              "amount": -5
+          },
+          "id": 1
+      }
+  auth: inherit
+runtime:
+  scripts:
+  - type: tests
+    code: |-
+      test("HTTP 200", function () {
+          expect(res.getStatus()).to.equal(200);
+      });
+
+      test("Response contract", function () {
+          expect(res.getBody().jsonrpc).to.equal("2.0");
+          expect(res.getBody().error.code).to.equal(-32602);
+          expect(res.getBody().id).to.equal(1);
+          expect(res.getBody()).not.to.have.property("result");
+      });
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: false
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

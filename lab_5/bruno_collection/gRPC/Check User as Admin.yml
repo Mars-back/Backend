@@ -1,0 +1,33 @@
+info:
+  name: Check User as Admin
+  type: grpc
+  seq: 5
+grpc:
+  url: '{{grpcUrl}}'
+  method: /auth.AuthService/CheckUser
+  methodType: unary
+  protoFilePath: proto/auth.proto
+  metadata:
+  - name: authorization
+    value: Bearer {{adminToken}}
+  message:
+  - title: message 1
+    message: |-
+      {
+          "user_id": {{userId}}
+      }
+  auth: none
+runtime:
+  scripts:
+  - type: grpc:after-message-receive
+    code: |-
+      test("Response contract", function () {
+          const b = bru.grpc.response.message.data;
+          expect(b.exists).to.equal(true);
+      });
+  - type: grpc:after-call-end
+    code: |-
+      test("gRPC status 0", function () {
+          expect(bru.grpc.response.statusCode).to.equal(0);
+      });
+docs: 'Expected gRPC status: 0. Run in Bruno GUI after exposing the local gRPC port and executing Auth through JSON-RPC.'

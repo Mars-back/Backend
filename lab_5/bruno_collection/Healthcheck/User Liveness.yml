@@ -1,0 +1,25 @@
+info:
+  name: User Liveness
+  type: http
+  seq: 1
+http:
+  method: GET
+  url: '{{userUrl}}/healthz/live'
+  auth: inherit
+runtime:
+  scripts:
+  - type: tests
+    code: |-
+      test("HTTP 200", function () {
+          expect(res.getStatus()).to.equal(200);
+      });
+
+      test("Response contract", function () {
+          expect(res.getBody().status).to.equal("alive");
+      });
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: false
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

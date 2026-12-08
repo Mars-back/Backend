@@ -1,0 +1,94 @@
+info:
+  name: Mixed Batch
+  type: http
+  seq: 11
+http:
+  method: POST
+  url: '{{expenseUrl}}/rpc'
+  headers:
+  - name: Authorization
+    value: Bearer {{userToken}}
+  body:
+    type: json
+    data: |-
+      [
+          {
+              "jsonrpc": "2.0",
+              "method": "create_record",
+              "params": {
+                  "user_id": {{userId}},
+                  "category_id": {{categoryId}},
+                  "amount": 100
+              },
+              "id": 1
+          },
+          {
+              "jsonrpc": "2.0",
+              "method": "create_record",
+              "params": {
+                  "user_id": {{userId}},
+                  "category_id": {{categoryId}},
+                  "amount": 60
+              },
+              "id": 2
+          },
+          {
+              "jsonrpc": "2.0",
+              "method": "unknown_method",
+              "id": 3
+          },
+          {
+              "jsonrpc": "2.0",
+              "method": "create_record",
+              "params": {
+                  "user_id": {{userId}},
+                  "category_id": {{categoryId}},
+                  "amount": -5
+              },
+              "id": 4
+          },
+          {
+              "jsonrpc": "2.0",
+              "method": "create_record",
+              "params": {
+                  "user_id": {{userId}},
+                  "category_id": {{categoryId}},
+                  "amount": 45.5
+              },
+              "id": 5
+          }
+      ]
+  auth: inherit
+runtime:
+  scripts:
+  - type: after-response
+    code: |-
+      if (res.getStatus() === 200) {
+          const b = res.getBody();
+          if (Array.isArray(b) && b.length === 5 && b[0].result && b[4].result) {
+              bru.setVar("rpcMixed1Id", b[0].result.record_id);
+              bru.setVar("rpcMixed2Id", b[4].result.record_id);
+          }
+      }
+  - type: tests
+    code: |-
+      test("HTTP 200", function () {
+          expect(res.getStatus()).to.equal(200);
+      });
+
+      test("Response contract", function () {
+          const b = res.getBody();
+          expect(b).to.have.lengthOf(5);
+          expect(b.map(x => x.id)).to.deep.equal([1,2,3,4,5]);
+          expect(b[0].result.status).to.equal("created");
+          expect(b[1].error.code).to.equal(-32010);
+          expect(b[2].error.code).to.equal(-32601);
+          expect(b[3].error.code).to.equal(-32602);
+          expect(b[4].result.status).to.equal("created");
+      });
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: false
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

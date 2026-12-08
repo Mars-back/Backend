@@ -3,9 +3,10 @@ const authorize = require("../middleware/authorize");
 const { verifyTargetUser } = require("../middleware/authenticate");
 const { Category, Record } = require("../models");
 const { ApiError } = require("../middleware/errorHandler");
-const { idParamSchema, recordBodySchema, filterSchema, validate } = require("../schemas");
+const { idParamSchema, filterSchema, validate } = require("../schemas");
 const { recordDto } = require("../dto");
-const { createRecord, deleteRecord } = require("../services/finance");
+const { deleteRecord } = require("../services/finance");
+const { createAuthorizedRecord } = require("../services/recordOperations");
 
 function createRecordsRouter(authenticate, checkUser) {
     const router = express.Router();
@@ -13,18 +14,13 @@ function createRecordsRouter(authenticate, checkUser) {
     router.post(
         "/record",
         authenticate,
-        authorize("user", "admin"),
         async (req, res) => {
-            const data = validate(recordBodySchema, req.body);
-
-            await verifyTargetUser(
+            const record = await createAuthorizedRecord(
                 req,
                 res,
-                data.user_id,
+                req.body,
                 checkUser
             );
-
-            const record = await createRecord(data);
 
             res.location(`/record/${record.id}`)
                 .status(201)

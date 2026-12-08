@@ -11,6 +11,22 @@ const { accountDto, recordDto } = require("../dto");
 
 const MAX_BALANCE_CENTS = 999999999999;
 
+async function ensureAccount(userId) {
+    validate(idSchema, userId, "Invalid user ID");
+
+    const [account, created] = await Account.findOrCreate({
+        where: { user_id: userId },
+        defaults: {
+            balance: "0.00"
+        }
+    });
+
+    return {
+        account: accountDto(account),
+        created
+    };
+}
+
 async function lockAccount(userId, transaction) {
     const account = await Account.findOne({
         where: { user_id: userId },
@@ -115,6 +131,7 @@ async function createRecord(input) {
 }
 
 module.exports = {
+    ensureAccount,
     topUp,
     createRecord
 };

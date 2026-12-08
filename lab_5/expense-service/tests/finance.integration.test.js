@@ -4,7 +4,7 @@ const { randomInt } = require("node:crypto");
 
 const sequelize = require("../src/database");
 const { Account, Category, Record } = require("../src/models");
-const { topUp, createRecord } = require("../src/services/finance");
+const { ensureAccount, topUp, createRecord } = require("../src/services/finance");
 
 test("Financial operations preserve balance and data integrity", async t => {
     const userId = randomInt(1000000000, 2000000000);
@@ -13,12 +13,58 @@ test("Financial operations preserve balance and data integrity", async t => {
         await sequelize.close();
     });
 
-    const account = await Account.create({
-        user_id: userId,
-        balance: "0.00"
-    });
+    const results = await Promise.allSettled([
+        ensureAccount(userId),
+        ensureAccount(userId)
+    ]);
+
+    const created = results.find(
+        result => result.status === "fulfilled" && result.value.created
+    );
+
+    if (!created) {
+        const failed = results.find(
+            result => result.status === "rejected"
+        );
+
+        if (failed) {
+            throw failed.reason;
+        }
+
+        throw new Error("Test account already exists");
+    }
+
+    const accountId = created.value.account.id;
 
     try {
+        const account = await Account.findByPk(accountId);
+
+        await t.test("Concurrent account creation is idempotent", async () => {
+            assert.equal(results[0].status, "fulfilled");
+            assert.equal(results[1].status, "fulfilled");
+
+            const [first, second] = results.map(result => result.value);
+
+            assert.notEqual(first.created, second.created);
+            assert.deepEqual(first.account, second.account);
+
+            const count = await Account.count({
+                where: { user_id: userId }
+            });
+
+            assert.equal(count, 1);
+        });
+
+        await t.test("Invalid account owner ID is rejected", async () => {
+            await assert.rejects(
+                () => ensureAccount(0),
+                {
+                    status: 400,
+                    code: "invalid_request"
+                }
+            );
+        });
+
         const category = await Category.create({
             name: "Integration test category",
             user_id: userId
@@ -34,6 +80,14 @@ test("Financial operations preserve balance and data integrity", async t => {
             });
 
             assert.equal(result.balance, 100);
+        });
+
+        await t.test("Existing account preserves its balance", async () => {
+            const result = await ensureAccount(userId);
+
+            assert.equal(result.created, false);
+            assert.equal(result.account.id, account.id);
+            assert.equal(result.account.balance, 100);
         });
 
         await t.test("Invalid amount is rejected", async () => {
@@ -130,7 +184,7 @@ test("Financial operations preserve balance and data integrity", async t => {
         });
     } finally {
         await Account.destroy({
-            where: { id: account.id }
+            where: { id: accountId }
         });
     }
 });

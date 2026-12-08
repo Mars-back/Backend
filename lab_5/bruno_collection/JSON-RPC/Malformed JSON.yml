@@ -9,9 +9,11 @@ http:
   - name: Content-Type
     value: application/json
   body:
-    type: text
-    data: |-
-      {
+    type: file
+    data:
+    - filePath: fixtures/malformed-json.txt
+      contentType: application/json
+      selected: true
   auth: inherit
 runtime:
   scripts:

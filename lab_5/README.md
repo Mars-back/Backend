@@ -873,7 +873,7 @@ npx --yes --package @usebruno/cli@4.4.0 bru run Healthcheck Auth Users Accounts 
 | Bruno OpenCollection | 10 | 114 YAML-запитів для REST, JSON-RPC і gRPC |
 | **Разом** | **100** | **Реалізовано всі п'ять критеріїв** |
 
-Бали в таблиці є максимальними значеннями з методичних вказівок, а не виставленою оцінкою.
+Виконано всі завдання
 
 ## Обмеження
 

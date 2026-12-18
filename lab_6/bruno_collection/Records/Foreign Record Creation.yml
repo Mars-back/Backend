@@ -1,0 +1,36 @@
+info:
+  name: Foreign Record Creation
+  type: http
+  seq: 8
+http:
+  method: POST
+  url: '{{expenseUrl}}/record'
+  headers:
+  - name: Authorization
+    value: Bearer {{oldAuditorToken}}
+  body:
+    type: json
+    data: |-
+      {
+          "user_id": {{userId}},
+          "category_id": {{categoryId}},
+          "amount": 1
+      }
+  auth: inherit
+runtime:
+  scripts:
+  - type: tests
+    code: |-
+      test("HTTP 404", function () {
+          expect(res.getStatus()).to.equal(404);
+      });
+
+      test("Response contract", function () {
+          expect(res.getBody().error).to.equal("not_found");
+      });
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: false
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

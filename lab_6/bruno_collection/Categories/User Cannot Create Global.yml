@@ -1,0 +1,34 @@
+info:
+  name: User Cannot Create Global
+  type: http
+  seq: 4
+http:
+  method: POST
+  url: '{{expenseUrl}}/category/global'
+  headers:
+  - name: Authorization
+    value: Bearer {{userToken}}
+  body:
+    type: json
+    data: |-
+      {
+          "name": "Forbidden"
+      }
+  auth: inherit
+runtime:
+  scripts:
+  - type: tests
+    code: |-
+      test("HTTP 403", function () {
+          expect(res.getStatus()).to.equal(403);
+      });
+
+      test("Response contract", function () {
+          expect(res.getBody().error).to.equal("forbidden");
+      });
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: false
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

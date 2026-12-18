@@ -1,0 +1,29 @@
+info:
+  name: Get Own Profile
+  type: http
+  seq: 1
+http:
+  method: GET
+  url: '{{userUrl}}/user/{{userId}}'
+  headers:
+  - name: Authorization
+    value: Bearer {{userToken}}
+  auth: inherit
+runtime:
+  scripts:
+  - type: tests
+    code: |-
+      test("HTTP 200", function () {
+          expect(res.getStatus()).to.equal(200);
+      });
+
+      test("Response contract", function () {
+          expect(res.getBody().id).to.equal(Number(bru.getVar("userId")));
+          expect(res.getBody().role).to.equal("user");
+      });
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: false
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

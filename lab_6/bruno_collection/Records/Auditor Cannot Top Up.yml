@@ -1,0 +1,34 @@
+info:
+  name: Auditor Cannot Top Up
+  type: http
+  seq: 19
+http:
+  method: POST
+  url: '{{expenseUrl}}/account/{{userId}}/top-up'
+  headers:
+  - name: Authorization
+    value: Bearer {{auditorToken}}
+  body:
+    type: json
+    data: |-
+      {
+          "amount": 1
+      }
+  auth: inherit
+runtime:
+  scripts:
+  - type: tests
+    code: |-
+      test("HTTP 403", function () {
+          expect(res.getStatus()).to.equal(403);
+      });
+
+      test("Response contract", function () {
+          expect(res.getBody().error).to.equal("forbidden");
+      });
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: false
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

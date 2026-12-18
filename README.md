@@ -14,6 +14,7 @@
 | 3 | Інтеграція PostgreSQL, ORM, міграцій, валідації та варіанти бізнес-логіки | [lab_3](./lab_3) |
 | 4 | Аутентифікація (JWT), рольова модель контролю доступу (RBAC) та автоматизоване тестування у CI | [lab_4](./lab_4) |
 | 5 | Мікросервісна декомпозиція, gRPC, Protobuf, Interceptors та JSON-RPC 2.0 | [lab_5](./lab_5) |
+| 6 | Спостережуваність: OpenTelemetry, Jaeger, Prometheus та Grafana | [lab_6](./lab_6) |
 
 ## Використані технології
 
@@ -31,6 +32,7 @@
 - Argon2id та JSON Web Tokens (JWT)
 - gRPC (HTTP/2) та Protocol Buffers
 - JSON-RPC 2.0 (Single, Batch, Notifications)
+- OpenTelemetry, Jaeger, Prometheus та Grafana
 
 ## Підготовка до запуску
 
@@ -50,6 +52,7 @@ cd Backend
 | 3 | http://127.0.0.1:8083 | PostgreSQL |
 | 4 | http://127.0.0.1:8084 | PostgreSQL |
 | 5 | User: http://127.0.0.1:8085, Expense: http://127.0.0.1:8086, gRPC: 127.0.0.1:50051 | Дві незалежні PostgreSQL |
+| 6 | User: http://127.0.0.1:8087, Expense: http://127.0.0.1:8088, gRPC: 127.0.0.1:50052 | Дві незалежні PostgreSQL |
 
 ## Запуск лабораторної роботи №1
 
@@ -233,6 +236,28 @@ docker compose down
 
 Детальна документація: [Лабораторна робота №5](./lab_5/README.md).
 
+## Запуск лабораторної роботи №6
+
+На основі Lab 5 додано OpenTelemetry для обох сервісів та стек Jaeger, Prometheus, Grafana.
+
+```bash
+cd lab_6
+```
+
+Підготувати `.env` за шаблоном `.env.example`, встановити паролі PostgreSQL, Grafana і ключ JWT.
+
+```bash
+docker compose up -d --build
+docker compose ps
+node tests/observability.js
+```
+
+- Jaeger: http://127.0.0.1:16686
+- Prometheus: http://127.0.0.1:9090
+- Grafana: http://127.0.0.1:3000
+
+Детальна документація: [Лабораторна робота №6](./lab_6/README.md).
+
 ## Автоматичні перевірки
 
 | Лабораторна | GitHub Actions | Перевірки |
@@ -242,6 +267,7 @@ docker compose down
 | 3 | [![CI Lab 3](https://github.com/Mars-back/Backend/actions/workflows/lab_3-ci.yml/badge.svg)](https://github.com/Mars-back/Backend/actions/workflows/lab_3-ci.yml) | ESLint, Docker Compose, міграції, Bruno та інтеграційний тест |
 | 4 | [![CI Lab 4](https://github.com/Mars-back/Backend/actions/workflows/lab_4-ci.yml/badge.svg)](https://github.com/Mars-back/Backend/actions/workflows/lab_4-ci.yml) | ESLint, Docker Compose, міграції, Unit, E2E, Integration, Security, Bruno |
 | 5 | [![CI Lab 5](https://github.com/Mars-back/Backend/actions/workflows/lab_5-ci.yml/badge.svg)](https://github.com/Mars-back/Backend/actions/workflows/lab_5-ci.yml) | ESLint, Unit, Protobuf, Docker Compose, міграції, Finance Integration, gRPC Integration, Bruno HTTP, перевірка БД |
+| 6 | [![CI Lab 6](https://github.com/Mars-back/Backend/actions/workflows/lab_6-ci.yml/badge.svg)](https://github.com/Mars-back/Backend/actions/workflows/lab_6-ci.yml) | ESLint, Unit, Protobuf, OpenTelemetry Test, Docker Compose та перевірка Observability |
 
 | Тестування | Результат останнього підтвердженого запуску |
 |---|---|

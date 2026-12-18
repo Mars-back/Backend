@@ -1,0 +1,28 @@
+info:
+  name: User Cannot Delete Global
+  type: http
+  seq: 5
+http:
+  method: DELETE
+  url: '{{expenseUrl}}/category/{{globalId}}'
+  headers:
+  - name: Authorization
+    value: Bearer {{userToken}}
+  auth: inherit
+runtime:
+  scripts:
+  - type: tests
+    code: |-
+      test("HTTP 403", function () {
+          expect(res.getStatus()).to.equal(403);
+      });
+
+      test("Response contract", function () {
+          expect(res.getBody().error).to.equal("forbidden");
+      });
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: false
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

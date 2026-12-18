@@ -1,0 +1,28 @@
+info:
+  name: Delete Used Category
+  type: http
+  seq: 10
+http:
+  method: DELETE
+  url: '{{expenseUrl}}/category/{{categoryId}}'
+  headers:
+  - name: Authorization
+    value: Bearer {{adminToken}}
+  auth: inherit
+runtime:
+  scripts:
+  - type: tests
+    code: |-
+      test("HTTP 409", function () {
+          expect(res.getStatus()).to.equal(409);
+      });
+
+      test("Response contract", function () {
+          expect(res.getBody().error).to.equal("conflict");
+      });
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: false
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

@@ -1,0 +1,44 @@
+info:
+  name: Admin Creates Record
+  type: http
+  seq: 2
+http:
+  method: POST
+  url: '{{expenseUrl}}/record'
+  headers:
+  - name: Authorization
+    value: Bearer {{adminToken}}
+  body:
+    type: json
+    data: |-
+      {
+          "user_id": {{userId}},
+          "category_id": {{globalId}},
+          "amount": 5
+      }
+  auth: inherit
+runtime:
+  scripts:
+  - type: after-response
+    code: |-
+      if (res.getStatus() === 201) {
+          bru.setVar("adminRecordId", res.getBody().id);
+      }
+  - type: tests
+    code: |-
+      test("HTTP 201", function () {
+          expect(res.getStatus()).to.equal(201);
+      });
+
+      test("Response contract", function () {
+          expect(res.getBody().user_id).to.equal(Number(bru.getVar("userId")));
+          expect(res.getBody().category_id).to.equal(Number(bru.getVar("globalId")));
+          expect(res.getBody().amount).to.equal(5);
+          expect(res.getBody().id).to.be.a("number").and.to.be.above(0);
+      });
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: false
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

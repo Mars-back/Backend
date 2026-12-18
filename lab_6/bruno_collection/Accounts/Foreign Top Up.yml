@@ -1,0 +1,34 @@
+info:
+  name: Foreign Top Up
+  type: http
+  seq: 8
+http:
+  method: POST
+  url: '{{expenseUrl}}/account/{{userId}}/top-up'
+  headers:
+  - name: Authorization
+    value: Bearer {{oldAuditorToken}}
+  body:
+    type: json
+    data: |-
+      {
+          "amount": 1
+      }
+  auth: inherit
+runtime:
+  scripts:
+  - type: tests
+    code: |-
+      test("HTTP 404", function () {
+          expect(res.getStatus()).to.equal(404);
+      });
+
+      test("Response contract", function () {
+          expect(res.getBody().error).to.equal("not_found");
+      });
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: false
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

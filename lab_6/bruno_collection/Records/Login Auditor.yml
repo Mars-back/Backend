@@ -1,0 +1,38 @@
+info:
+  name: Login Auditor
+  type: http
+  seq: 14
+http:
+  method: POST
+  url: '{{userUrl}}/login'
+  body:
+    type: json
+    data: |-
+      {
+          "username": "lab5_auditor_{{process.env.BRUNO_TEST_SUFFIX}}",
+          "password": "{{process.env.BRUNO_TEST_PASSWORD}}"
+      }
+  auth: inherit
+runtime:
+  scripts:
+  - type: after-response
+    code: |-
+      if (res.getStatus() === 200) {
+          bru.setVar("auditorToken", res.getBody().access_token);
+      }
+  - type: tests
+    code: |-
+      test("HTTP 200", function () {
+          expect(res.getStatus()).to.equal(200);
+      });
+
+      test("Response contract", function () {
+          expect(res.getBody().token_type).to.equal("Bearer");
+          expect(res.getBody().access_token.split(".")).to.have.lengthOf(3);
+      });
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: false
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

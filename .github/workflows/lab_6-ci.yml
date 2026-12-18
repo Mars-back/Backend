@@ -1,0 +1,85 @@
+name: Lab 6 - Observability
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "lab_6/**"
+      - ".github/workflows/lab_6-ci.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "lab_6/**"
+      - ".github/workflows/lab_6-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: lab_6
+
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: |
+            lab_6/user-service/package-lock.json
+            lab_6/expense-service/package-lock.json
+
+      - name: User Service tests
+        working-directory: lab_6/user-service
+        run: |
+          npm ci
+          npm run lint
+          npm run test:unit
+          npm run test:telemetry
+          node --test ../proto/auth.contract.test.js
+
+      - name: Expense Service tests
+        working-directory: lab_6/expense-service
+        run: |
+          npm ci
+          npm run lint
+          npm run test:unit
+          node --test ../proto/auth.contract.test.js
+
+      - name: Generate test credentials
+        run: |
+          node <<'NODE'
+          const { randomBytes } = require("node:crypto");
+          const { appendFileSync } = require("node:fs");
+          for (const name of ["USER_DB_PASSWORD", "EXPENSE_DB_PASSWORD", "JWT_SECRET_KEY", "GRAFANA_ADMIN_PASSWORD"]) {
+              const value = randomBytes(32).toString("hex");
+              console.log(`::add-mask::${value}`);
+              appendFileSync(process.env.GITHUB_ENV, `${name}=${value}\n`);
+          }
+          NODE
+
+      - name: Start services and monitoring
+        run: |
+          docker compose config -q
+          docker compose up -d --build
+          for port in 8087 8088; do
+            curl --fail --retry 30 --retry-all-errors --retry-delay 2 --max-time 5 "http://127.0.0.1:$port/healthz/ready"
+          done
+
+      - name: Check complete observability stack
+        run: node tests/observability.js
+
+      - name: Container status and logs
+        if: failure()
+        run: |
+          docker compose ps
+          docker compose logs --tail 150
+
+      - name: Stop containers
+        if: always()
+        run: docker compose down -v

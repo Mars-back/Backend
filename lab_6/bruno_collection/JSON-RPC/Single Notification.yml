@@ -1,0 +1,36 @@
+info:
+  name: Single Notification
+  type: http
+  seq: 29
+http:
+  method: POST
+  url: '{{expenseUrl}}/rpc'
+  headers:
+  - name: Authorization
+    value: Bearer {{userToken}}
+  body:
+    type: json
+    data: |-
+      {
+          "jsonrpc": "2.0",
+          "method": "create_record",
+          "params": {
+              "user_id": {{userId}},
+              "category_id": {{categoryId}},
+              "amount": 5
+          }
+      }
+  auth: inherit
+runtime:
+  scripts:
+  - type: tests
+    code: |-
+      test("HTTP 204", function () {
+          expect(res.getStatus()).to.equal(204);
+      });
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: false
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

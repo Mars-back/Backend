@@ -1,0 +1,24 @@
+info:
+  name: Delete Auditor
+  type: http
+  seq: 5
+http:
+  method: DELETE
+  url: '{{userUrl}}/user/{{auditorId}}'
+  headers:
+  - name: Authorization
+    value: Bearer {{adminToken}}
+  auth: inherit
+runtime:
+  scripts:
+  - type: tests
+    code: |-
+      test("HTTP 204", function () {
+          expect(res.getStatus()).to.equal(204);
+      });
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: false
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

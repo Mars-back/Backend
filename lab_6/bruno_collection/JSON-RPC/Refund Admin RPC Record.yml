@@ -1,0 +1,24 @@
+info:
+  name: Refund Admin RPC Record
+  type: http
+  seq: 17
+http:
+  method: DELETE
+  url: '{{expenseUrl}}/record/{{rpcAdminId}}'
+  headers:
+  - name: Authorization
+    value: Bearer {{adminToken}}
+  auth: inherit
+runtime:
+  scripts:
+  - type: tests
+    code: |-
+      test("HTTP 204", function () {
+          expect(res.getStatus()).to.equal(204);
+      });
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: false
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

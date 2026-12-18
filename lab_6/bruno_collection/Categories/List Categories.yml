@@ -1,0 +1,29 @@
+info:
+  name: List Categories
+  type: http
+  seq: 3
+http:
+  method: GET
+  url: '{{expenseUrl}}/category'
+  headers:
+  - name: Authorization
+    value: Bearer {{userToken}}
+  auth: inherit
+runtime:
+  scripts:
+  - type: tests
+    code: |-
+      test("HTTP 200", function () {
+          expect(res.getStatus()).to.equal(200);
+      });
+
+      test("Response contract", function () {
+          expect(res.getBody().some(c => c.id === Number(bru.getVar("categoryId")))).to.equal(true);
+          expect(res.getBody().some(c => c.id === Number(bru.getVar("globalId")))).to.equal(true);
+      });
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: false
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

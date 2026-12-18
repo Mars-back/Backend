@@ -1,0 +1,34 @@
+info:
+  name: Auditor Cannot Create Category
+  type: http
+  seq: 22
+http:
+  method: POST
+  url: '{{expenseUrl}}/category'
+  headers:
+  - name: Authorization
+    value: Bearer {{auditorToken}}
+  body:
+    type: json
+    data: |-
+      {
+          "name": "Forbidden"
+      }
+  auth: inherit
+runtime:
+  scripts:
+  - type: tests
+    code: |-
+      test("HTTP 403", function () {
+          expect(res.getStatus()).to.equal(403);
+      });
+
+      test("Response contract", function () {
+          expect(res.getBody().error).to.equal("forbidden");
+      });
+settings:
+  encodeUrl: true
+  timeout: 15000
+  followRedirects: false
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
